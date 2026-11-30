@@ -5,7 +5,7 @@ services:
     # Pinned to the major: a Recyclarr major changes its config schema (v8
     # renamed and removed keys), and the auto-updater must not pull a version
     # that refuses recyclarr.yml. Minor and patch updates still flow in.
-    image: ghcr.io/recyclarr/recyclarr:8
+    image: ghcr.io/recyclarr/recyclarr:9
     labels:
       com.centurylinklabs.watchtower.enable: true
     restart: always
