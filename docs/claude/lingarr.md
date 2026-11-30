@@ -22,6 +22,13 @@ answer `subtitle_translation`. UI and API on `127.0.0.1:9876` only.
   off), and `reasoning_effort: "none"` in the chat template. Without it,
   qwen3:14b thinks before each line: 572 completion tokens instead of 13 for
   the same translation. A template edited in the UI is left alone.
+- **The image is pinned (1.5.0) and moves only with the hook.** Lingarr 1.5.0
+  moved provider settings from the global settings to each translation
+  service (`GET`/`PUT /api/translationservice/{id}/settings`, migration
+  M0026); the global `POST /api/setting/multiple/set` then answers 400 "Some
+  settings were not found". Under the old floating `latest` tag that broke
+  every `activate` on 2026-11-30, and the updater's rollback with it. The
+  template is set on every `localai` service.
 - Its media mounts use the same inner paths as Radarr/Sonarr (`/data/Movies`,
   `/data/TV Shows`), so no path mapping is needed. Downloads are not mounted.
 
