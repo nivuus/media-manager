@@ -12,3 +12,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: "ci"
+    groups:
+      # The Tdarr server and both nodes must run the same release: the flow is
+      # built against the Community plugins that release ships (see
+      # docs/claude/tdarr.md). One pull request moves all three, or none.
+      tdarr:
+        patterns:
+          - "*tdarr*"
