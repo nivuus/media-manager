@@ -98,21 +98,25 @@ with tempfile.TemporaryDirectory() as dest:
 
 # --- Unprivileged (euid != 0): dir created, no chown, one named warning ---
 # Exercised whoever runs the suite, by faking the euid: the shared CI gate runs
-# the hook as uid 1001, where a chown to 1000 can only fail with EPERM.
+# the hook as uid 1001, where a chown to 1000 can only fail with EPERM. The
+# target owner is derived from the real ids so it differs from them whatever
+# uid runs the suite (a fixed 1000:1000 is already right for a uid-1000 user,
+# who then gets no warning at all).
+FOREIGN = (os.getuid() + 1, os.getgid() + 1)
 with tempfile.TemporaryDirectory() as dest:
     path = os.path.join(dest, "maintainerr")
     with mock.patch("os.fchown") as spy, \
             mock.patch("os.geteuid", return_value=1001), \
             mock.patch("sys.stderr", new=io.StringIO()) as err:
-        data_dirs.ensure_data_dirs(dest, 1000, 1000, ONE)
-        data_dirs.ensure_data_dirs(dest, 1000, 1000, ONE)  # existing, still wrong
+        data_dirs.ensure_data_dirs(dest, *FOREIGN, ONE)
+        data_dirs.ensure_data_dirs(dest, *FOREIGN, ONE)  # existing, still wrong
     check("unprivileged: dir created", os.path.isdir(path), True)
     check("unprivileged: mode 0750", mode(path), 0o750)
     check("unprivileged: no chown attempted", spy.call_count, 0)
     warnings = err.getvalue().splitlines()
     check("unprivileged: one warning per run", len(warnings), 2)
     check("unprivileged: warning names dir and owner",
-          path in warnings[0] and "1000:1000" in warnings[0]
+          path in warnings[0] and "%d:%d" % FOREIGN in warnings[0]
           and "when install runs as root" in warnings[0], True)
 
 # --- A symlink in place of the dir is refused, its target untouched -------
