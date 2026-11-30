@@ -263,9 +263,10 @@ services:
     # ships, so a server, its nodes and the flow move together, through a
     # release of this package followed by a canary requeue
     # (docs/claude/tdarr.md). `latest` moved the server 2.94 -> 3.00 -> 3.01 in
-    # October with nothing in this repository changing. No watchtower label for
-    # the same reason.
-    image: ghcr.io/haveagitgat/tdarr:3.01.00
+    # October and on to 3.10 in November with nothing in this repository
+    # changing; 3.10.00 is the release production was running when the pin was
+    # set. No watchtower label for the same reason.
+    image: ghcr.io/haveagitgat/tdarr:3.10.00
     restart: always
     # Passé de 2 à 4 cœurs et de 2 à 4 Go le 2026-08-24 : le serveur mettait
     # jusqu'à 106 s à répondre au POST /api/v2/update-node-relay (timeout node
@@ -306,7 +307,7 @@ services:
 
   tdarr-node:
     # Same release as the server (see the tdarr service).
-    image: ghcr.io/haveagitgat/tdarr_node:3.01.00
+    image: ghcr.io/haveagitgat/tdarr_node:3.10.00
     # `unless-stopped` et non `always`, pour la meme raison que le node NVENC :
     # les hooks libvirt (/etc/libvirt/hooks/qemu.d/Windows/prepare/begin/10-cpu-confine.sh)
     # arretent ce conteneur pendant que la VM Windows tourne, et `always` le
@@ -356,7 +357,7 @@ services:
   # D'où `unless-stopped` : il ne doit pas se relancer tout seul pendant que la VM tourne.
   tdarr-node-nvenc:
     # Same release as the server (see the tdarr service).
-    image: ghcr.io/haveagitgat/tdarr_node:3.01.00
+    image: ghcr.io/haveagitgat/tdarr_node:3.10.00
     restart: unless-stopped
     # Le second node d'encodage partage la RTX 4070 avec la VM Windows du
     # package console. Il n'a de sens que sur une machine qui a une carte

@@ -64,13 +64,23 @@ restore check, the duration guard and the size guard, in that order.
 
 ## Versions are pinned, on purpose
 
-The server and both nodes run the same exact image tag (`docker-compose.yml`),
-and `deploy_tdarr.py` turns `pluginAutoUpdate` off (`GLOBAL_SETTINGS`). The
-flow is built against the Community flow plugins of one release; with
-`latest` the server moved 2.94 → 3.00 → 3.01 in October with nothing in this
-repository changing, and the plugin auto-update rewrites the code of every
-flow step on its own. Tdarr's internal server/node updater is inert in Docker
-unless `enableDockerAutoUpdater=true` is set, which it is not.
+The server and both nodes run the same exact image tag, `3.10.00`
+(`docker-compose.yml`), and `deploy_tdarr.py` turns `pluginAutoUpdate` off
+(`GLOBAL_SETTINGS`). The flow is built against the Community flow plugins of
+one release; with `latest` the server moved 2.94 → 3.00 → 3.01 in October and
+on to 3.10 in November with nothing in this repository changing, and the
+plugin auto-update rewrites the code of every flow step on its own.
+
+`3.10.00` is the release production was running when the pin was set: on
+2026-11-30 the `3.10.00` tags of `ghcr.io/haveagitgat/tdarr` and
+`tdarr_node` resolved to the same digests as the images of the running
+containers (`sha256:98137b69…` and `sha256:36ef414f…`). Deploying the pin
+recreates the three containers (their image reference changes) on the same
+images. Tags on ghcr.io can be re-pushed; the digest is the reference if a
+pulled image ever looks different.
+
+Tdarr's internal server/node updater is inert in Docker unless
+`enableDockerAutoUpdater=true` is set, which it is not.
 
 To move to a new release: change the three tags together, release the
 package, deploy, run `deploy_tdarr.py --apply`, then a canary requeue
