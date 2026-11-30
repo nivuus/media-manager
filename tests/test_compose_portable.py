@@ -141,6 +141,17 @@ interpolated = set(re.findall(r"\$\{([A-Z_][A-Z0-9_]*)\}", referenced))
 check("aucune variable interpolee absente du gabarit",
       sorted(interpolated - declared), [])
 
+# Log retention is stated, not inherited. With max-size alone, max-file falls
+# back to the daemon's log-opts when its default driver is json-file, and to
+# Docker's own default of 1 otherwise: a single file, emptied at each
+# rotation. Every block that sets max-size also sets max-file.
+for compose in sorted(STACK.glob("docker-compose*.yml")):
+    for name, service in (yaml.safe_load(compose.read_text()).get("services") or {}).items():
+        options = (service.get("logging") or {}).get("options") or {}
+        if "max-size" in options:
+            check(f"{compose.name}: {name} sets max-file next to max-size",
+                  "max-file" in options, True)
+
 if failures:
     print("\n".join(failures))
     sys.exit(1)
