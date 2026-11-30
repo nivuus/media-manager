@@ -172,7 +172,7 @@ def arm(root, unit, wants):
 
     target = f"/{UNIT_DIR}/{unit}"
     if os.path.islink(link) and os.readlink(link) == target:
-        return
+        return True
     if os.path.lexists(link):
         os.remove(link)      # un fichier ordinaire ici est le bug, pas un etat
     os.symlink(target, link)
