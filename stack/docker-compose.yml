@@ -32,6 +32,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
     ports:
       - 6500:6500
     restart: unless-stopped
@@ -66,6 +67,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   radarr:
     image: linuxserver/radarr:latest
@@ -98,6 +100,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   sonarr:
     image: linuxserver/sonarr:latest
@@ -126,6 +129,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   prowlarr:
     image: linuxserver/prowlarr:latest
@@ -152,6 +156,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   bazarr:
     image: linuxserver/bazarr:latest
@@ -176,6 +181,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   flaresolverr:
     image: alexfozor/flaresolverr:pr-1300-experimental
@@ -191,6 +197,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   seerr:
     image: ghcr.io/seerr-team/seerr:latest
@@ -218,6 +225,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   # Rule-based media cleanup (it replaced media_cleanup.py). Its rules live in
   # its own database under ./maintainerr; see CLAUDE.md, "Disk Cleanup".
@@ -256,11 +264,18 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   tdarr:
-    image: ghcr.io/haveagitgat/tdarr:latest
-    labels:
-      com.centurylinklabs.watchtower.enable: true
+    # Pinned to an exact release, and the same one on the server and both
+    # nodes: the flow is built against the Community flow plugins this release
+    # ships, so a server, its nodes and the flow move together, through a
+    # release of this package followed by a canary requeue
+    # (docs/claude/tdarr.md). `latest` moved the server 2.94 -> 3.00 -> 3.01 in
+    # October and on to 3.10 in November with nothing in this repository
+    # changing; 3.10.00 is the release production was running when the pin was
+    # set. No watchtower label for the same reason.
+    image: ghcr.io/haveagitgat/tdarr:3.10.00
     restart: always
     # Passé de 2 à 4 cœurs et de 2 à 4 Go le 2026-08-24 : le serveur mettait
     # jusqu'à 106 s à répondre au POST /api/v2/update-node-relay (timeout node
@@ -298,11 +313,11 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   tdarr-node:
-    image: ghcr.io/haveagitgat/tdarr_node:latest
-    labels:
-      com.centurylinklabs.watchtower.enable: true
+    # Same release as the server (see the tdarr service).
+    image: ghcr.io/haveagitgat/tdarr_node:3.10.00
     # `unless-stopped` et non `always`, pour la meme raison que le node NVENC :
     # les hooks libvirt (/etc/libvirt/hooks/qemu.d/Windows/prepare/begin/10-cpu-confine.sh)
     # arretent ce conteneur pendant que la VM Windows tourne, et `always` le
@@ -338,13 +353,13 @@ services:
       - default
     volumes:
       - ./tdarr/configs:/app/configs
-      - ./tdarr/bin:/app/bin:ro
       - ./tdarr_cache:/temp
       - ${MEDIA_ROOT}:/media
     logging:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   # Node NVENC : encode sur la RTX 4070, en parallèle du node QSV (iGPU) qui reste
   # réservé à Plex. La carte est rendue à la VM Windows par les hooks libvirt
@@ -352,9 +367,8 @@ services:
   # `modprobe -r nvidia` : un conteneur tenant /dev/nvidia* bloque le détachement vfio.
   # D'où `unless-stopped` : il ne doit pas se relancer tout seul pendant que la VM tourne.
   tdarr-node-nvenc:
-    image: ghcr.io/haveagitgat/tdarr_node:latest
-    labels:
-      com.centurylinklabs.watchtower.enable: true
+    # Same release as the server (see the tdarr service).
+    image: ghcr.io/haveagitgat/tdarr_node:3.10.00
     restart: unless-stopped
     # Le second node d'encodage partage la RTX 4070 avec la VM Windows du
     # package console. Il n'a de sens que sur une machine qui a une carte
@@ -395,13 +409,13 @@ services:
       - default
     volumes:
       - ./tdarr/configs-nvenc:/app/configs
-      - ./tdarr/bin:/app/bin:ro
       - ./tdarr_cache:/temp
       - ${MEDIA_ROOT}:/media
     logging:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   tautulli:
     image: linuxserver/tautulli:latest
@@ -420,6 +434,7 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"
 
   plex:
     image: linuxserver/plex:latest
@@ -447,3 +462,4 @@ services:
       driver: json-file
       options:
         max-size: 10m
+        max-file: "3"

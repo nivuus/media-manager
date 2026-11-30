@@ -11,6 +11,7 @@
 
 PACKAGE_DIR := $(CURDIR)
 PYTHON ?= python3
+NODE ?= node
 
 .PHONY: test help
 
@@ -20,12 +21,17 @@ help:
 test:
 	@for t in test_compose_portable test_compose_tools test_manifest_contract \
 	          test_maintenance_units test_arr_api test_queue_policy \
+	          test_tdarr_flow \
 	          test_downloads_purge test_quarantine test_import_guard \
 	          test_replacement_search test_reset_error_entry test_reset_error_run \
 	          test_reset_error_rows test_reset_error_storage test_reset_error_trust \
+	          test_masked_units \
 	          test_update_wanted test_run_log test_atomic_env \
 	          test_install_hook test_retired test_data_dirs test_safe_copy test_safe_copy_writes \
+	          test_recycle_bin \
 	          test_activate_hook test_activate_waves test_lingarr_setup test_subtitles test_profiles; do \
 	    echo "--- $$t"; \
 	    $(PYTHON) $(PACKAGE_DIR)/tests/$$t.py || exit 1; \
 	done
+	@echo "--- tdarr_plugins"
+	@$(NODE) --test $(PACKAGE_DIR)/tests/tdarr_plugins.test.cjs

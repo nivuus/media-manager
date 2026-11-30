@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"
+  - package-ecosystem: docker-compose
+    directory: "/stack"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"
+    ignore:
+      # Tdarr never moves through Dependabot. The server and both nodes are
+      # pinned to one exact release that the flow is built against; a new
+      # release ships only with a release of this package, followed by a
+      # canary requeue (docs/claude/tdarr.md). For a compose image Dependabot
+      # names the dependency after the image path without its registry
+      # (haveagitgat/tdarr, haveagitgat/tdarr_node); the leading wildcard also
+      # covers a name that keeps the ghcr.io prefix.
+      - dependency-name: "*haveagitgat/tdarr*"
