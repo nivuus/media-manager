@@ -12,10 +12,12 @@ updates:
       interval: weekly
     commit-message:
       prefix: "ci"
-    groups:
-      # The Tdarr server and both nodes must run the same release: the flow is
-      # built against the Community plugins that release ships (see
-      # docs/claude/tdarr.md). One pull request moves all three, or none.
-      tdarr:
-        patterns:
-          - "*tdarr*"
+    ignore:
+      # Tdarr never moves through Dependabot. The server and both nodes are
+      # pinned to one exact release that the flow is built against; a new
+      # release ships only with a release of this package, followed by a
+      # canary requeue (docs/claude/tdarr.md). For a compose image Dependabot
+      # names the dependency after the image path without its registry
+      # (haveagitgat/tdarr, haveagitgat/tdarr_node); the leading wildcard also
+      # covers a name that keeps the ghcr.io prefix.
+      - dependency-name: "*haveagitgat/tdarr*"
