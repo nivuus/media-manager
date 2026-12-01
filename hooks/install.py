@@ -16,7 +16,8 @@ TROIS REGLES PORTENT LE RESTE.
    sont pas touchees. Two exceptions: a profile the answers turn on is
    added to COMPOSE_PROFILES, never removed (add_profiles); turning
    translation on fills its endpoint, model and key where they are empty,
-   never where they are set (fill_empty_values).
+   never where they are set, and an empty RECYCLARR_API_KEY is filled with
+   a generated one (fill_empty_values).
 
 2. LES GID SONT LUS SUR LA CIBLE. group_add supposait video=44 et render=105.
    video=44 est stable sur Debian, render ne l'est pas (104, 105 ou 106 selon
@@ -44,6 +45,7 @@ TROIS REGLES PORTENT LE RESTE.
 import argparse
 import json
 import os
+import secrets
 import sys
 
 from atomic_env import write_env
@@ -64,6 +66,10 @@ DEST_REL = "opt/nivuus/media-manager"
 PUID = 1000
 PGID = 1000
 TEMPLATE_NAME = "env.template"
+
+# The Recyclarr v9 server refuses to start without an API key of at least 32
+# characters; the image ships none. 32 random bytes, hex-encoded: 64.
+RECYCLARR_KEY_BYTES = 32
 
 # Le repertoire de peripheriques de rendu, sur la machine vivante (regle 3).
 RENDER_NODES = "/dev/dri"
@@ -179,7 +185,8 @@ def add_profiles(text, wanted):
 def fill_empty_values(text, values):
     """The .env with each key of `values` filled where its value is EMPTY.
 
-    The second exception to rule 1, for values a fresh install renders empty
+    The second exception to rule 1, for values that must not stay empty: the
+    generated Recyclarr API key, and those a fresh install renders empty
     on purpose: the translation endpoint, model and key are always rendered
     since 1.4.0, empty while translation is off, so merge_env() alone left
     them empty when it was turned on later. Only the last assignment counts
@@ -299,6 +306,11 @@ def install(root, answers):
     if subtitle_translation:
         profiles.append(SUBTITLE_PROFILE)
 
+    # Generated here, never by a service: nothing else would ever create it.
+    # Rule 1 keeps the first one for good, so a reinstall renders a fresh key
+    # that merge_env() then drops in favour of the one already deployed.
+    recyclarr_key = secrets.token_hex(RECYCLARR_KEY_BYTES)
+
     rendered = render_env({
         "TZ": timezone,
         "PUID": str(PUID),
@@ -313,6 +325,7 @@ def install(root, answers):
         "VIDEO_GID": str(video_gid),
         "RENDER_GID": str(render_gid),
         "PLEX_CLAIM": plex_claim,
+        "RECYCLARR_API_KEY": recyclarr_key,
         **subtitle_env,
     })
 
@@ -320,6 +333,8 @@ def install(root, answers):
     if os.path.isfile(env_path):
         with open(env_path) as fh:
             rendered = add_profiles(merge_env(fh.read(), rendered), profiles)
+        # An empty key (emptied by hand) would keep Recyclarr from starting.
+        rendered = fill_empty_values(rendered, {"RECYCLARR_API_KEY": recyclarr_key})
         if subtitle_translation:
             rendered = fill_empty_values(rendered, {key: subtitle_env[key] for key in (
                 "SUBTITLE_TRANSLATION_ENDPOINT", "SUBTITLE_TRANSLATION_MODEL",

@@ -2,9 +2,11 @@
 # ./recyclarr/recyclarr.yml and synced daily. Included by docker-compose.yml.
 services:
   recyclarr:
-    # Pinned to the major: a Recyclarr major changes its config schema (v8
-    # renamed and removed keys), and the auto-updater must not pull a version
-    # that refuses recyclarr.yml. Minor and patch updates still flow in.
+    # Pinned to the major: a Recyclarr major breaks its configuration or its
+    # container (v8 renamed and removed keys; v9 turned the cron image into a
+    # server that needs RECYCLARR_API_KEY and reads its schedule from
+    # settings.yml), and the auto-updater must not pull a version that refuses
+    # what this stack ships. Minor and patch updates still flow in.
     image: ghcr.io/recyclarr/recyclarr:9
     labels:
       com.centurylinklabs.watchtower.enable: true
@@ -18,8 +20,14 @@ services:
       - radarr
       - sonarr
     environment:
+      # The sync schedule (server.schedule.cron in settings.yml) is read in
+      # this time zone.
       - TZ=${TZ}
-      - CRON_SCHEDULE=@daily
+      # The v9 server refuses to start without a key of at least 32
+      # characters. It guards its HTTP API (port 7982, never published), and
+      # `docker compose exec recyclarr recyclarr ...` uses it on its own. The
+      # install hook generates it once into the .env.
+      - RECYCLARR_API_KEY=${RECYCLARR_API_KEY}
       # Read by recyclarr.yml through !env_var. The activate hook starts this
       # service only after it has harvested both keys into the .env.
       - RADARR_API_KEY=${RADARR_API_KEY}

@@ -63,8 +63,14 @@ for name, svc in every.items():
 # --- Recyclarr ----------------------------------------------------------------
 recyclarr = included["recyclarr"]
 check("recyclarr: image pinned to its major",
-      recyclarr["image"], "ghcr.io/recyclarr/recyclarr:8")
+      recyclarr["image"], "ghcr.io/recyclarr/recyclarr:9")
 check("recyclarr: config volume", recyclarr["volumes"], ["./recyclarr:/config"])
+recyclarr_env = dict(item.split("=", 1) for item in recyclarr["environment"])
+# The v9 server does not start without its API key, and no longer reads
+# CRON_SCHEDULE: a schedule left there would be silently ignored.
+check("recyclarr: API key from the .env",
+      recyclarr_env.get("RECYCLARR_API_KEY"), "${RECYCLARR_API_KEY}")
+check("recyclarr: no CRON_SCHEDULE (v8 only)", "CRON_SCHEDULE" in recyclarr_env, False)
 
 # --- Lingarr -----------------------------------------------------------------
 lingarr = included["lingarr"]
@@ -89,6 +95,9 @@ Loader.add_constructor("!env_var", lambda loader, node: ("env", loader.construct
 config = yaml.load((STACK / "recyclarr" / "recyclarr.yml").read_text(), Loader=Loader)
 settings = yaml.safe_load((STACK / "recyclarr" / "settings.yml").read_text())
 providers = {p["service"]: p["path"] for p in settings["resource_providers"]}
+check("recyclarr: syncs daily at midnight", settings["server"]["schedule"]["cron"], "0 0 * * *")
+check("recyclarr: text logs for docker compose logs",
+      settings["server"]["logging"]["format"], "text")
 
 for service in ("radarr", "sonarr"):
     instance = config[service][service]
