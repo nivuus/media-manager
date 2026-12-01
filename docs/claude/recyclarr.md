@@ -84,6 +84,15 @@ and an empty output reads like "no change" when it is not.
   `replace_existing_custom_formats`; v9 kept the YAML but dropped
   `CRON_SCHEDULE` for `server.schedule.cron` and made `RECYCLARR_API_KEY`
   mandatory). Read the upgrade guide before moving to `:10`.
+- **Moving from `:8` to `:9` on a live host needs one manual gesture.** The
+  activate hook only creates services that have no container, and the
+  updater (`mqtt-system-agent`) follows the running container's tag, so after
+  the package update the old `:8` container keeps running against the new
+  `settings.yml` — and v8 rejects it (`Property 'server' not found`), so its
+  syncs fail until it is recreated. From `/opt/nivuus/media-manager`:
+  `docker compose up -d --no-deps recyclarr`. A `sync --preview` of the v9
+  configuration against the reference host's Radarr and Sonarr reported
+  `changes: none` on both (2026-12-01).
 - v9 keeps the v8 `state/` mappings where they are (checked on a copy of the
   deployed directory, 2026-12-01); the `configs/` and `includes/` folders v8
   created are no longer made, and are harmless if left.
