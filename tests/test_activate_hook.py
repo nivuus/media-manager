@@ -160,7 +160,8 @@ with tempfile.TemporaryDirectory() as root:
     units.mkdir(parents=True)
     (units / "media-manager-reset-error.timer").write_text("[Timer]\n")
 
-    activate.arm(root, "media-manager-reset-error.timer", "timers.target.wants")
+    first = activate.arm(root, "media-manager-reset-error.timer", "timers.target.wants")
+    check("first arming says armed", first, True)
     link = units / "timers.target.wants" / "media-manager-reset-error.timer"
     check("lien cree", link.is_symlink(), True)
     # La cible est un chemin ABSOLU dans l'espace de noms du systeme demarre,
@@ -170,8 +171,12 @@ with tempfile.TemporaryDirectory() as root:
           "/etc/systemd/system/media-manager-reset-error.timer")
 
     # Idempotent : rejouer la phase ne doit pas echouer.
-    activate.arm(root, "media-manager-reset-error.timer", "timers.target.wants")
+    again = activate.arm(root, "media-manager-reset-error.timer", "timers.target.wants")
     check("idempotent", link.is_symlink(), True)
+    # An already-linked timer is armed, not masked: the caller reports a
+    # False as "masked by the operator" and skips starting it. A bare return
+    # here made every update after the first one log that false message.
+    check("already linked still says armed", again, True)
 
     # Un fichier ordinaire a la place du lien est le bug, pas un etat a
     # preserver : systemd ignore une entree .wants qui n'est pas un lien, avec
@@ -181,6 +186,14 @@ with tempfile.TemporaryDirectory() as root:
     link.write_text("pas un lien\n")
     activate.arm(root, "media-manager-reset-error.timer", "timers.target.wants")
     check("fichier ordinaire remplace", link.is_symlink(), True)
+
+    # A real operator mask (the unit file is a symlink, e.g. to /dev/null)
+    # is the only case that returns False, and it arms nothing.
+    (units / "media-manager-update-wanted.timer").symlink_to("/dev/null")
+    masked = activate.arm(root, "media-manager-update-wanted.timer", "timers.target.wants")
+    check("masked unit says not armed", masked, False)
+    check("masked unit gets no wants link",
+          (units / "timers.target.wants" / "media-manager-update-wanted.timer").exists(), False)
 
     # Une unite absente leve : un lien pendant se lit comme « armee » alors
     # que rien ne se declenchera jamais.
