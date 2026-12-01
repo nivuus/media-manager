@@ -6,12 +6,18 @@ updates:
       interval: weekly
     commit-message:
       prefix: "ci"
+  # Every image of the compose stack runs on the server. The shared release
+  # workflow releases only on fix, perf, refactor and feat subjects, so an
+  # image bump titled `ci` merged without ever reaching a release, and
+  # `nivuus update` never installed it (recyclarr 8 -> 9, #19). docker-compose
+  # has no `prefix-development`: every image here is a runtime one.
   - package-ecosystem: docker-compose
     directory: "/stack"
     schedule:
       interval: weekly
     commit-message:
-      prefix: "ci"
+      prefix: "fix"
+      include: "scope"
     ignore:
       # Tdarr never moves through Dependabot. The server and both nodes are
       # pinned to one exact release that the flow is built against; a new
