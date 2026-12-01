@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/config-schema.json
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/v9/config-schema.json
 #
 # The language policy of the stack, as code. Recyclarr syncs it into Radarr
-# and Sonarr every day (CRON_SCHEDULE in the compose service), so a score
+# and Sonarr every day (server.schedule.cron in settings.yml), so a score
 # edited by hand in either UI is put back, and the policy is reviewed in git
 # instead of discovered in two SQLite databases.
 #

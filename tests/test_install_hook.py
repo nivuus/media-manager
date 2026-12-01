@@ -18,6 +18,7 @@ Run: python3 tests/test_install_hook.py
 """
 import os
 import pathlib
+import re
 import stat
 import subprocess
 import sys
@@ -114,6 +115,10 @@ with tempfile.TemporaryDirectory() as root:
     # Les cles API n'existent pas encore : chaque service la genere a son
     # premier demarrage. La phase activate les recoltera.
     check("cle Radarr vide", values["RADARR_API_KEY"], "")
+    # Recyclarr's key is the exception: no service generates it, and the v9
+    # server refuses to start without at least 32 characters.
+    check("Recyclarr key generated",
+          re.fullmatch(r"[0-9a-f]{64}", values["RECYCLARR_API_KEY"]) is not None, True)
 
     # COMPOSE_FILE reflete la presence reelle de /dev/dri sur cette machine.
     expected_files = ("docker-compose.yml:docker-compose.qsv.yml"
@@ -173,6 +178,25 @@ with tempfile.TemporaryDirectory() as root:
     check("COMPOSE_PROFILES ajoute", values["COMPOSE_PROFILES"], "nvenc")
     check("commentaire preserve",
           "# fichier de production" in (dest / ".env").read_text(), True)
+    # An install that predates Recyclarr v9 gets a key, exactly once.
+    first_key = values["RECYCLARR_API_KEY"]
+    check("Recyclarr key added to an existing .env",
+          re.fullmatch(r"[0-9a-f]{64}", first_key) is not None, True)
+    proc = run(root, ANSWERS)
+    check("Recyclarr key kept by a reinstall",
+          env_values(dest / ".env")["RECYCLARR_API_KEY"], first_key)
+
+# --- An emptied Recyclarr key is generated again ---------------------------
+with tempfile.TemporaryDirectory() as root:
+    fake_group_file(root)
+    dest = pathlib.Path(root) / DEST_REL
+    dest.mkdir(parents=True)
+    (dest / ".env").write_text("MEDIA_ROOT=/media/data\nRECYCLARR_API_KEY=\n")
+    proc = run(root, ANSWERS)
+    check("empty Recyclarr key: exit status", proc.returncode, 0)
+    check("empty Recyclarr key filled",
+          re.fullmatch(r"[0-9a-f]{64}",
+                       env_values(dest / ".env")["RECYCLARR_API_KEY"]) is not None, True)
 
 # --- A reinstall with unchanged effective content touches nothing ---------
 # write_env() (hooks/atomic_env.py) must skip the write entirely when the

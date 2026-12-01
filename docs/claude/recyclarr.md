@@ -1,8 +1,19 @@
 # Recyclarr — the language policy as code
 
 Service `recyclarr` (`stack/docker-compose.recyclarr.yml`, included by
-`docker-compose.yml`), image `ghcr.io/recyclarr/recyclarr:8`, configuration in
-`stack/recyclarr/`. It syncs once a day (`CRON_SCHEDULE=@daily`).
+`docker-compose.yml`), image `ghcr.io/recyclarr/recyclarr:9`, configuration in
+`stack/recyclarr/`. It syncs once a day at midnight in the container's `TZ`
+(`server.schedule.cron` in `settings.yml`).
+
+Since v9 the image is a long-running server, not a cron wrapper. It needs
+`RECYCLARR_API_KEY` (at least 32 characters) or it does not start; the install
+hook generates one into the `.env` (64 hex characters, kept for good, filled
+again if emptied). The key guards the server's HTTP API on port 7982, which
+this stack does not publish; `docker compose exec recyclarr recyclarr ...`
+uses it without being told. The server validates `recyclarr.yml` and
+`settings.yml` when it starts and refuses to start on any error, so with
+`restart: always` a broken edit shows up as a restart loop and no sync — check
+`docker compose logs recyclarr` after changing either file.
 
 ## What it manages, and what it does not
 
@@ -67,10 +78,24 @@ and an empty output reads like "no change" when it is not.
 - The tracked files used to deploy as 0640 (root's umask 027 copied from the
   checkout), unreadable by the service: `safe_copy` now writes git's modes
   (0644/0755) whatever the umask.
-- The image is pinned to the major (`:8`): a Recyclarr major changes the
-  config schema (v8 renamed `quality_profiles` under `custom_formats` to
-  `assign_scores_to` and removed `replace_existing_custom_formats`). Read the
-  upgrade guide before moving to `:9`.
+- The image is pinned to the major (`:9`): a Recyclarr major changes the
+  config schema or the container (v8 renamed `quality_profiles` under
+  `custom_formats` to `assign_scores_to` and removed
+  `replace_existing_custom_formats`; v9 kept the YAML but dropped
+  `CRON_SCHEDULE` for `server.schedule.cron` and made `RECYCLARR_API_KEY`
+  mandatory). Read the upgrade guide before moving to `:10`.
+- **Moving from `:8` to `:9` on a live host needs one manual gesture.** The
+  activate hook only creates services that have no container, and the
+  updater (`mqtt-system-agent`) follows the running container's tag, so after
+  the package update the old `:8` container keeps running against the new
+  `settings.yml` — and v8 rejects it (`Property 'server' not found`), so its
+  syncs fail until it is recreated. From `/opt/nivuus/media-manager`:
+  `docker compose up -d --no-deps recyclarr`. A `sync --preview` of the v9
+  configuration against the reference host's Radarr and Sonarr reported
+  `changes: none` on both (2026-12-01).
+- v9 keeps the v8 `state/` mappings where they are (checked on a copy of the
+  deployed directory, 2026-12-01); the `configs/` and `includes/` folders v8
+  created are no longer made, and are harmless if left.
 - It reads `RADARR_API_KEY`/`SONARR_API_KEY` from its environment at creation.
   The activate hook therefore creates it only after the key harvest (see
   `KEY_CONSUMERS` in `hooks/activate.py`).

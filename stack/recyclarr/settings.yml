@@ -1,4 +1,17 @@
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/v9/settings-schema.json
+#
 # Recyclarr settings — see recyclarr.yml for what this stack syncs and why.
+
+# Once a day at midnight, in the container's TZ. Recyclarr v9 is a server that
+# schedules its own syncs; until v8 this was CRON_SCHEDULE=@daily in the
+# compose service, which v9 no longer reads.
+server:
+  schedule:
+    cron: 0 0 * * *
+  # Without it the server logs one JSON object per line whenever its output is
+  # not a terminal, which `docker compose logs` never is.
+  logging:
+    format: text
 #
 # The custom formats this stack uses are its own, not TRaSH guide ones: they
 # live as JSON files next to this one and are declared as local resource
