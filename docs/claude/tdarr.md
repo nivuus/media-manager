@@ -162,9 +162,14 @@ them.
 ```bash
 python3 stack/scripts/tdarr/build_flow_v6.py         # in the checkout, after editing it
 # ...commit, then deploy the stack (install hook / nivuus update), then on the host:
+# A compose change (environment, volumes) is NOT applied by the update: the
+# activate hook never touches an existing container (the libvirt hooks own the
+# nodes). Recreate them by hand, Windows VM off, one service at a time:
+cd /opt/nivuus/media-manager
+docker compose up -d --no-deps tdarr     # then tdarr-node, tdarr-node-nvenc
 cd /opt/nivuus/media-manager/scripts/tdarr
 python3 deploy_tdarr.py                              # dry run
-python3 deploy_tdarr.py --apply
+python3 deploy_tdarr.py --apply                      # syncs node plugins first
 python3 requeue_outdated.py --match "Some Title" --apply   # canary, one path at a time
 python3 requeue_outdated.py --apply                        # the rest
 ```
@@ -194,13 +199,15 @@ for weeks because they were processed before the guard existed. Always run
 files due for re-encoding first, and a file already as required only costs a
 health check.
 
-Local plugins reach the nodes through `nodePlugins.Zip`. On 3.10.00 it is not
-rebuilt hourly: the server log shows one zip, at the start of 2026-11-30 (the
-containers recreated by the version pin), and none at the restarts of 12-05
-and 12-10; what triggers it is not documented. A node that runs a flow naming
-a plugin missing from the archive fails the job. So after a plugin deploy,
-check that the archive is later than the newest file under `Plugins`; if it
-is not, look for `Error zipping plugins folder` in the server log: the server (PUID) must be able to read the whole
+Local plugins reach the nodes through `nodePlugins.Zip`. On 3.10.00 neither a
+restart nor the hour rebuilds it, whatever the UI text says: on 2026-12-10 it
+was still dated 11-30 after the three containers were recreated with two new
+plugins on disk. `POST /api/v2/sync-plugins` (the UI's "Sync node plugins")
+re-zips and pushes it to the nodes ("Emitted plugin sync for 2 node(s)").
+A node running a flow that names a plugin it lacks fails the job, so
+`deploy_tdarr.py` syncs before it upserts the flow whenever the archive is
+older than the plugins, and stops if the archive is not rebuilt. If it stops,
+look for `Error zipping plugins folder` in the server log: the server (PUID) must be able to read the whole
 `Plugins` tree. Directories laid by the old `copytree`-based install were
 root-owned 0750 and blocked it from 2026-08-28 to 2026-10-07; `safe_copy.py`
 lays new ones 0755 but, by design, never re-stamps an existing directory.
