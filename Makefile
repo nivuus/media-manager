@@ -21,7 +21,7 @@ help:
 test:
 	@for t in test_compose_portable test_compose_tools test_manifest_contract \
 	          test_maintenance_units test_arr_api test_queue_policy \
-	          test_tdarr_flow \
+	          test_tdarr_flow test_deploy_tdarr \
 	          test_downloads_purge test_quarantine test_import_guard \
 	          test_replacement_search test_reset_error_entry test_reset_error_run \
 	          test_reset_error_rows test_reset_error_storage test_reset_error_trust \

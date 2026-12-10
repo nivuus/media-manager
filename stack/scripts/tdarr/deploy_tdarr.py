@@ -4,6 +4,7 @@
 Usage: deploy_tdarr.py [--apply] [--url http://localhost:8266]   (dry run by default)
 
 What it converges, idempotently:
+  - the nodes have the Local plugins of this repository (see sync_plugins);
   - the canonical flow (tdarr/flows/OLED4K_norm_v6.json) is upserted;
   - the production libraries run it;
   - test libraries (SAMPLE*) and every flow no library uses are removed;
@@ -22,10 +23,14 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FLOW = os.path.join(ROOT, "tdarr/flows/OLED4K_norm_v6.json")
+PLUGINS = os.path.join(ROOT, "tdarr/server/Tdarr/Plugins")
+NODE_PLUGINS_ZIP = os.path.join(ROOT, "tdarr/server/Tdarr/nodePlugins.Zip")
+SYNC_TIMEOUT = 60
 CANONICAL = "OLED4K_norm_v6"
 PRODUCTION_LIBRARIES = ("Movies", "TV Shows")
 TEST_LIBRARY_PREFIX = "SAMPLE"
@@ -75,11 +80,45 @@ def as_list(result):
     return list(result.values()) if isinstance(result, dict) else list(result or [])
 
 
+def newest_mtime(root):
+    return max((os.path.getmtime(os.path.join(d, f)) for d, _, files in os.walk(root) for f in files),
+               default=0.0)
+
+
+def sync_plugins(api, apply, do, plugins=PLUGINS, archive=NODE_PLUGINS_ZIP, timeout=SYNC_TIMEOUT):
+    """Have the server re-zip its plugins and push them to the nodes.
+
+    Nodes get the Local plugins only through nodePlugins.Zip. On 3.10.00 a
+    restart does not rebuild it, even with new plugins on disk (seen on
+    2026-12-10: still dated 11-30 after the containers were recreated), and a
+    node running a flow that names a plugin it lacks fails the job. This runs
+    before the flow is upserted, so the flow never reaches the nodes ahead of
+    its plugins, and it checks that the archive is really newer afterwards.
+    """
+    print("plugins")
+    built = os.path.getmtime(archive) if os.path.exists(archive) else 0.0
+    if built >= newest_mtime(plugins):
+        return
+
+    def sync():
+        api.post("sync-plugins", {})
+        deadline = time.monotonic() + timeout
+        while not (os.path.exists(archive) and os.path.getmtime(archive) >= newest_mtime(plugins)):
+            if time.monotonic() > deadline:
+                raise SystemExit(f"{archive} was not rebuilt within {timeout}s of sync-plugins; "
+                                 "look for 'Error zipping plugins folder' in the server log")
+            time.sleep(1)
+
+    do("sync node plugins (archive older than the plugins)", sync)
+
+
 def converge(api, apply):
     def do(label, action):
         print(("  " if apply else "  [dry] ") + label)
         if apply:
             action()
+
+    sync_plugins(api, apply, do)
 
     with open(FLOW) as fh:
         flow = json.load(fh)
