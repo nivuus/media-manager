@@ -9,8 +9,14 @@ rebuild of an unchanged script leaves no diff).
 
 Compatibility first, size second:
 
-- **Video** — kept when HEVC or H264 and under the bitrate guard (overall
-  bitrate, audio included: 1080p > 20 Mbps, 1440p/4K > 35 Mbps re-encode).
+- **Video** — kept when HEVC or H264 and under the bitrate guard (video
+  stream: 1080p > 20 Mbps, 1440p/4K > 35 Mbps re-encode). The guard is two
+  steps: the overall bitrate first (free, and it can only overstate the
+  video), then, only above it, the Local plugin `checkVideoStreamBitrate`
+  sums the video packets with ffprobe. Until 2026-12 the overall figure alone
+  decided: a film whose 22 audio tracks made 20 of its 22 Mbit/s was
+  re-encoded, stayed above 20, and would have been re-encoded at every
+  requeue. Tags cannot give the video bitrate (see statistics tags below).
   Anything else is re-encoded to HEVC: NVENC on `NvencNode`, QSV on
   `MyInternalNode` (`checkNodeHardwareEncoder` picks per node), libx265 if the
   GPU encode fails. HDR10 mastering metadata survives both encoders
@@ -19,20 +25,37 @@ Compatibility first, size second:
 - **Audio** — every audio language gets one loudness-normalised AAC stereo
   track at 48 kHz, titled `AAC 2.0 (normalized)`, and exactly one audio track
   is flagged default (the stereo track of the primary language — the language
-  of the first default track). Decided by the Local plugin
-  `ensureStereoPerLanguage`, which groups tracks by their language tag
-  whatever it is; commentary and audio description are recognised by
-  disposition flags, never by title.
+  of the first default track; a file with no default at all gets one on its
+  primary track). Decided by the Local plugin `ensureStereoPerLanguage`,
+  which groups tracks by their language tag whatever it is; commentary and
+  audio description are recognised by disposition flags, never by title.
+  A language counts as covered without our track only when its *primary*
+  track (its default, else its first) already is AAC stereo: any stereo AAC
+  of the language used to do, so a secondary stereo AAC track (an unflagged
+  commentary, or a stereo mix behind a 5.1 main track) stood in for the main
+  mix: 40 files in December 2026 had a language covered that way only.
 - **Kept file** — on the compatibility path the file goes through
-  `Begin Command → setAsideUnreadableSubtitles → ensureStereoPerLanguage →
-  Execute`: a copy of every stream
+  `Begin Command → keepPrimaryVideo → setAsideUnreadableSubtitles →
+  ensureStereoPerLanguage → clearStaleStatisticsTags → Execute`: a copy of
+  every stream
   plus the audio fix, or nothing at all when the file is already right
   (`Already Compatible`). On the encode path the audio fix rides in the same
   ffmpeg pass as the video.
 - **Secondary video** — `keepPrimaryVideo` drops every video stream but the
-  first (cover images excepted) before encoding. A Dolby Vision profile 7
+  first (cover images excepted), on the encode path and, since 2026-12, on
+  the compatibility path too (5 files had kept two). A Dolby Vision profile 7
   enhancement layer, or an alternate 1080p version bundled with a 4K one,
   used to be encoded into a useless second video track.
+- **Statistics tags** — mkvmerge writes per-track statistics (`BPS`,
+  `NUMBER_OF_BYTES`, `_STATISTICS_*`) as ordinary tags, and ffmpeg copies a
+  source stream's tags onto every stream mapped from it. A re-encoded stream
+  kept its source's figures: an added AAC track claimed the 4.2 Mbit/s of its
+  TrueHD source, an NVENC video the 24.7 Mbit/s of the remux it came from.
+  `clearStaleStatisticsTags`, just before every Execute, deletes them on the
+  streams whose codec is not `copy`. Files written before 2026-12 keep the
+  stale tags until they are rewritten; nothing in the flow reads them any
+  more (`mkvpropedit --add-track-statistics-tags` would recompute them, at
+  the cost of reading each file whole).
 - **DTS sources are decoded core-only** for the stereo downmix
   (`-core_only:<index> 1`). FFmpeg's DTS decoder switches from fltp to s32p on
   the last frame of some tracks; ffmpeg rebuilds the filter graph for that one
@@ -56,11 +79,16 @@ Compatibility first, size second:
   `err1` edge, `failFlow`). Nothing routes a failure to "keep the original" as
   a success.
 
-Plugin logic is tested outside Tdarr: `node --test tests/tdarr_plugins.test.cjs`
-(part of `make test`) drives the real `plugin()` entry points.
+Plugin logic is tested outside Tdarr: `tests/tdarr_plugins.test.cjs` and
+`tests/tdarr_stream_plugins.test.cjs` (part of `make test`, shared harness in
+`tests/tdarr_harness.cjs`) drive the real `plugin()` entry points; the
+ffprobe measure runs against a stand-in ffprobe, and against the real one
+when ffmpeg is installed.
 `tests/test_tdarr_flow.py` walks the generated graph: no path reaches ffmpeg
 without setting subtitles aside, and no path replaces an original without the
-restore check, the duration guard and the size guard, in that order.
+restore check, the duration guard and the size guard, in that order; every
+path to ffmpeg drops secondary video and clears stale statistics; no file is
+sent to the encoder on its overall bitrate alone.
 
 ## Versions are pinned, on purpose
 
@@ -80,7 +108,27 @@ images. Tags on ghcr.io can be re-pushed; the digest is the reference if a
 pulled image ever looks different.
 
 Tdarr's internal server/node updater is inert in Docker unless
-`enableDockerAutoUpdater=true` is set, which it is not.
+`enableDockerAutoUpdater=true` is set, which it is not. The server runs with
+`inContainer=false` (since the first compose file; Tdarr's own compose uses
+`true`), so it does not know it is in Docker: its auto-update is off by
+configuration (`[AutoUpdate] Auto update not enabled` at every start), not by
+that detection. With `inContainer=false` and `openBrowser` at its default,
+the server tried to open a browser at every start — the `No such file or
+directory (os error 2)` logged right after `Tdarr_WebUI running`; reproduced
+on throwaway containers, gone with `openBrowser=false`, now set.
+`inContainer=true` would fix it too, but it also switches the server from its
+bundled ffmpeg to `tdarr-ffmpeg`: a separate change, not made.
+
+## Logs
+
+The server and node logs are bind-mounted (`tdarr/logs/server`, `node`,
+`node-nvenc`); before 2026-12 they lived in the container and every recreate
+erased them. The server log is where node deregistrations and files dropped
+from staging ("in limbo for 300 s") show; a job's own log is its report under
+`tdarr/server/Tdarr/DB2/JobReports/`. Six jobs interrupted mid-ffmpeg in
+December were the Windows VM starting (its hooks stop the nodes) and a host
+reboot; each file went through a later job successfully. `CCExtractor not working` at start is the image's
+(a missing shared library); closed-caption scanning is off, so nothing uses it.
 
 To move to a new release: change the three tags together, release the
 package, deploy, run `deploy_tdarr.py --apply`, then a canary requeue
@@ -146,9 +194,13 @@ for weeks because they were processed before the guard existed. Always run
 files due for re-encoding first, and a file already as required only costs a
 health check.
 
-Local plugins reach the nodes through `nodePlugins.Zip`, which the server
-rebuilds hourly. If its date stops moving, look for `Error zipping plugins
-folder` in the server log: the server (PUID) must be able to read the whole
+Local plugins reach the nodes through `nodePlugins.Zip`. On 3.10.00 it is not
+rebuilt hourly: the server log shows one zip, at the start of 2026-11-30 (the
+containers recreated by the version pin), and none at the restarts of 12-05
+and 12-10; what triggers it is not documented. A node that runs a flow naming
+a plugin missing from the archive fails the job. So after a plugin deploy,
+check that the archive is later than the newest file under `Plugins`; if it
+is not, look for `Error zipping plugins folder` in the server log: the server (PUID) must be able to read the whole
 `Plugins` tree. Directories laid by the old `copytree`-based install were
 root-owned 0750 and blocked it from 2026-08-28 to 2026-10-07; `safe_copy.py`
 lays new ones 0755 but, by design, never re-stamps an existing directory.

@@ -11,6 +11,10 @@ exports.plugin = exports.details = void 0;
 // alternate version is a duplicate the library never plays. Cover images are
 // not video for this purpose: ffmpegCommandStart already turns attached
 // pictures into attachments, and image codecs are left in place.
+//
+// It runs on the compatibility path too, where nothing else may need doing:
+// dropping a stream is a change, so it marks the command to be processed,
+// which ffmpegCommandExecute would do anyway for a removed stream.
 
 const IMAGE_CODECS = ['mjpeg', 'png', 'bmp', 'gif', 'webp'];
 
@@ -45,6 +49,7 @@ const plugin = (args) => {
     }
     args.jobLog(`Dropping secondary video stream ${stream.index} (${stream.codec_name} ${stream.width}x${stream.height})`);
     stream.removed = true;
+    command.shouldProcess = true;
   });
   return { outputFileObj: args.inputFileObj, outputNumber: 1, variables: args.variables };
 };

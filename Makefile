@@ -34,4 +34,4 @@ test:
 	    $(PYTHON) $(PACKAGE_DIR)/tests/$$t.py || exit 1; \
 	done
 	@echo "--- tdarr_plugins"
-	@$(NODE) --test $(PACKAGE_DIR)/tests/tdarr_plugins.test.cjs
+	@$(NODE) --test $(PACKAGE_DIR)/tests/tdarr_plugins.test.cjs $(PACKAGE_DIR)/tests/tdarr_stream_plugins.test.cjs

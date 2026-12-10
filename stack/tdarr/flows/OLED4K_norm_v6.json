@@ -152,6 +152,36 @@
    }
   },
   {
+   "name": "1080p video stream > 20 Mbps?",
+   "sourceRepo": "Local",
+   "pluginName": "checkVideoStreamBitrate",
+   "version": "1.0.0",
+   "id": "V6_VBR1080",
+   "position": {
+    "x": 360,
+    "y": 530
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "maxMbps": "20"
+   }
+  },
+  {
+   "name": "4K video stream > 35 Mbps?",
+   "sourceRepo": "Local",
+   "pluginName": "checkVideoStreamBitrate",
+   "version": "1.0.0",
+   "id": "V6_VBR4K",
+   "position": {
+    "x": 600,
+    "y": 530
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "maxMbps": "35"
+   }
+  },
+  {
    "name": "Check HDR Video",
    "sourceRepo": "Community",
    "pluginName": "checkHdr",
@@ -173,6 +203,19 @@
    "position": {
     "x": 900,
     "y": 560
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
+   "name": "Keep Primary Video",
+   "sourceRepo": "Local",
+   "pluginName": "keepPrimaryVideo",
+   "version": "1.0.0",
+   "id": "C_KEEPV",
+   "position": {
+    "x": 900,
+    "y": 575
    },
    "fpEnabled": true,
    "inputsDB": {}
@@ -207,6 +250,19 @@
     "tp": "-1.5",
     "bitrate": "256k"
    }
+  },
+  {
+   "name": "Clear Stale Stats",
+   "sourceRepo": "Local",
+   "pluginName": "clearStaleStatisticsTags",
+   "version": "1.0.0",
+   "id": "C_STATS",
+   "position": {
+    "x": 900,
+    "y": 650
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
   },
   {
    "name": "Exec Audio Fix",
@@ -574,6 +630,19 @@
    }
   },
   {
+   "name": "Clear Stale Stats NVENC H",
+   "sourceRepo": "Local",
+   "pluginName": "clearStaleStatisticsTags",
+   "version": "1.0.0",
+   "id": "H_NSTATS",
+   "position": {
+    "x": 400,
+    "y": 905
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
    "name": "Exec NVENC H",
    "sourceRepo": "Community",
    "pluginName": "ffmpegCommandExecute",
@@ -720,6 +789,19 @@
    }
   },
   {
+   "name": "Clear Stale Stats QSV H",
+   "sourceRepo": "Local",
+   "pluginName": "clearStaleStatisticsTags",
+   "version": "1.0.0",
+   "id": "H_STATS",
+   "position": {
+    "x": 700,
+    "y": 905
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
    "name": "Exec QSV H",
    "sourceRepo": "Community",
    "pluginName": "ffmpegCommandExecute",
@@ -856,6 +938,19 @@
     "tp": "-1.5",
     "bitrate": "256k"
    }
+  },
+  {
+   "name": "Clear Stale Stats CPU H",
+   "sourceRepo": "Local",
+   "pluginName": "clearStaleStatisticsTags",
+   "version": "1.0.0",
+   "id": "H_CSTATS",
+   "position": {
+    "x": 1000,
+    "y": 1205
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
   },
   {
    "name": "Exec CPU H",
@@ -1087,6 +1182,19 @@
    }
   },
   {
+   "name": "Clear Stale Stats NVENC S",
+   "sourceRepo": "Local",
+   "pluginName": "clearStaleStatisticsTags",
+   "version": "1.0.0",
+   "id": "S_NSTATS",
+   "position": {
+    "x": 1300,
+    "y": 905
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
    "name": "Exec NVENC S",
    "sourceRepo": "Community",
    "pluginName": "ffmpegCommandExecute",
@@ -1233,6 +1341,19 @@
    }
   },
   {
+   "name": "Clear Stale Stats QSV S",
+   "sourceRepo": "Local",
+   "pluginName": "clearStaleStatisticsTags",
+   "version": "1.0.0",
+   "id": "S_STATS",
+   "position": {
+    "x": 1600,
+    "y": 905
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
    "name": "Exec QSV S",
    "sourceRepo": "Community",
    "pluginName": "ffmpegCommandExecute",
@@ -1369,6 +1490,19 @@
     "tp": "-1.5",
     "bitrate": "256k"
    }
+  },
+  {
+   "name": "Clear Stale Stats CPU S",
+   "sourceRepo": "Local",
+   "pluginName": "clearStaleStatisticsTags",
+   "version": "1.0.0",
+   "id": "S_CSTATS",
+   "position": {
+    "x": 1900,
+    "y": 1205
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
   },
   {
    "name": "Exec CPU S",
@@ -1564,7 +1698,7 @@
   {
    "source": "H_NSTEREO",
    "sourceHandle": "1",
-   "target": "H_NEXEC",
+   "target": "H_NSTATS",
    "id": "H_n5a",
    "type": "smoothstep",
    "animated": true
@@ -1572,8 +1706,16 @@
   {
    "source": "H_NSTEREO",
    "sourceHandle": "2",
-   "target": "H_NEXEC",
+   "target": "H_NSTATS",
    "id": "H_n5b",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "H_NSTATS",
+   "sourceHandle": "1",
+   "target": "H_NEXEC",
+   "id": "H_n5c",
    "type": "smoothstep",
    "animated": true
   },
@@ -1716,7 +1858,7 @@
   {
    "source": "H_STEREO",
    "sourceHandle": "1",
-   "target": "H_EXEC",
+   "target": "H_STATS",
    "id": "H_e5a",
    "type": "smoothstep",
    "animated": true
@@ -1724,8 +1866,16 @@
   {
    "source": "H_STEREO",
    "sourceHandle": "2",
-   "target": "H_EXEC",
+   "target": "H_STATS",
    "id": "H_e5b",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "H_STATS",
+   "sourceHandle": "1",
+   "target": "H_EXEC",
+   "id": "H_e5c",
    "type": "smoothstep",
    "animated": true
   },
@@ -1804,7 +1954,7 @@
   {
    "source": "H_CSTEREO",
    "sourceHandle": "1",
-   "target": "H_CEXEC",
+   "target": "H_CSTATS",
    "id": "H_c5a",
    "type": "smoothstep",
    "animated": true
@@ -1812,8 +1962,16 @@
   {
    "source": "H_CSTEREO",
    "sourceHandle": "2",
-   "target": "H_CEXEC",
+   "target": "H_CSTATS",
    "id": "H_c5b",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "H_CSTATS",
+   "sourceHandle": "1",
+   "target": "H_CEXEC",
+   "id": "H_c5c",
    "type": "smoothstep",
    "animated": true
   },
@@ -2004,7 +2162,7 @@
   {
    "source": "S_NSTEREO",
    "sourceHandle": "1",
-   "target": "S_NEXEC",
+   "target": "S_NSTATS",
    "id": "S_n5a",
    "type": "smoothstep",
    "animated": true
@@ -2012,8 +2170,16 @@
   {
    "source": "S_NSTEREO",
    "sourceHandle": "2",
-   "target": "S_NEXEC",
+   "target": "S_NSTATS",
    "id": "S_n5b",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "S_NSTATS",
+   "sourceHandle": "1",
+   "target": "S_NEXEC",
+   "id": "S_n5c",
    "type": "smoothstep",
    "animated": true
   },
@@ -2156,7 +2322,7 @@
   {
    "source": "S_STEREO",
    "sourceHandle": "1",
-   "target": "S_EXEC",
+   "target": "S_STATS",
    "id": "S_e5a",
    "type": "smoothstep",
    "animated": true
@@ -2164,8 +2330,16 @@
   {
    "source": "S_STEREO",
    "sourceHandle": "2",
-   "target": "S_EXEC",
+   "target": "S_STATS",
    "id": "S_e5b",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "S_STATS",
+   "sourceHandle": "1",
+   "target": "S_EXEC",
+   "id": "S_e5c",
    "type": "smoothstep",
    "animated": true
   },
@@ -2244,7 +2418,7 @@
   {
    "source": "S_CSTEREO",
    "sourceHandle": "1",
-   "target": "S_CEXEC",
+   "target": "S_CSTATS",
    "id": "S_c5a",
    "type": "smoothstep",
    "animated": true
@@ -2252,8 +2426,16 @@
   {
    "source": "S_CSTEREO",
    "sourceHandle": "2",
-   "target": "S_CEXEC",
+   "target": "S_CSTATS",
    "id": "S_c5b",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "S_CSTATS",
+   "sourceHandle": "1",
+   "target": "S_CEXEC",
+   "id": "S_c5c",
    "type": "smoothstep",
    "animated": true
   },
@@ -2420,7 +2602,7 @@
   {
    "source": "V6_BR1080",
    "sourceHandle": "2",
-   "target": "V6_HDR",
+   "target": "V6_VBR1080",
    "id": "e_b10b",
    "type": "smoothstep",
    "animated": true
@@ -2436,16 +2618,56 @@
   {
    "source": "V6_BR4K",
    "sourceHandle": "2",
-   "target": "V6_HDR",
+   "target": "V6_VBR4K",
    "id": "e_b4b",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "V6_VBR1080",
+   "sourceHandle": "1",
+   "target": "C_START",
+   "id": "e_vb10a",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "V6_VBR1080",
+   "sourceHandle": "2",
+   "target": "V6_HDR",
+   "id": "e_vb10b",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "V6_VBR4K",
+   "sourceHandle": "1",
+   "target": "C_START",
+   "id": "e_vb4a",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "V6_VBR4K",
+   "sourceHandle": "2",
+   "target": "V6_HDR",
+   "id": "e_vb4b",
    "type": "smoothstep",
    "animated": true
   },
   {
    "source": "C_START",
    "sourceHandle": "1",
-   "target": "C_VTT",
+   "target": "C_KEEPV",
    "id": "e_cs",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "C_KEEPV",
+   "sourceHandle": "1",
+   "target": "C_VTT",
+   "id": "e_ck",
    "type": "smoothstep",
    "animated": true
   },
@@ -2460,7 +2682,7 @@
   {
    "source": "C_STEREO",
    "sourceHandle": "1",
-   "target": "C_EXEC",
+   "target": "C_STATS",
    "id": "e_cst1",
    "type": "smoothstep",
    "animated": true
@@ -2470,6 +2692,14 @@
    "sourceHandle": "2",
    "target": "V6_COMPAT",
    "id": "e_cst2",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "C_STATS",
+   "sourceHandle": "1",
+   "target": "C_EXEC",
+   "id": "e_cstat",
    "type": "smoothstep",
    "animated": true
   },
