@@ -247,3 +247,66 @@ test('on the compatibility path a dropped second video makes the stereo step pro
   };
   assert.equal(stereo.plugin(args).outputNumber, 1);
 });
+
+// What ffmpeg writes for a planned command, probed again: live streams in
+// command order, renumbered, with the dispositions the arguments set.
+const materialize = (streams) => live(streams).map((s, index) => ({
+  ...s,
+  index,
+  disposition: { ...(s.disposition || {}), default: isDefaultAfter(s) ? 1 : 0 },
+  mapArgs: undefined,
+  inputArgs: undefined,
+  outputArgs: undefined,
+  removed: undefined,
+}));
+
+// A plan applied once must be final: the next requeue finds nothing to do and
+// keeps the same default language. The first version derived the primary
+// language from the source tracks only; after a first run had moved the
+// default onto the French stereo track, the second run took the English
+// original as primary and moved the default to English.
+const STABILITY_CASES = {
+  'French default on the 5.1 source, English original first (Scrubs 2026)': [
+    video(0),
+    audio(1, 'eng', 'eac3', 6, { tags: { title: 'VO' } }),
+    audio(2, 'fre', 'eac3', 6, { tags: { title: 'VF' }, disposition: { default: 1 } }),
+  ],
+  'no default anywhere, two languages': [video(0), audio(1, 'eng', 'eac3', 6), audio(2, 'fre', 'ac3', 2)],
+  'unflagged commentary behind a stereo AC-3 main track (Scrubs S01E21)': [
+    video(0), audio(1, 'eng', 'ac3', 2), audio(2, 'eng', 'aac', 2),
+  ],
+  'legacy 96 kHz track (Casino Royale)': [
+    audio(0, 'eng', 'aac', 2, { tags: { title: 'AAC 2.0 (normalisé)' }, disposition: { default: 1 } }),
+    video(1),
+    audio(3, 'eng', 'dts', 6, { disposition: { default: 1 } }),
+    audio(5, 'fre', 'dts', 6),
+    audio(12, 'eng', 'ac3', 2, { disposition: { comment: 1 } }),
+  ],
+  'Japanese default, then Arabic and untagged': [
+    video(0), audio(1, 'ara', 'eac3', 6), audio(2, 'jpn', 'flac', 6, { disposition: { default: 1 } }),
+    audio(3, undefined, 'ac3', 6),
+  ],
+};
+
+Object.entries(STABILITY_CASES).forEach(([name, probed]) => {
+  test(`a second run changes nothing: ${name}`, () => {
+    const first = run(stereo, probed);
+    const output = materialize(first.streams);
+    const defaults = output.filter((s) => s.codec_type === 'audio' && s.disposition.default === 1);
+    assert.equal(defaults.length, 1, 'exactly one default after the first run');
+    const second = run(stereo, output);
+    assert.equal(second.result.outputNumber, 2, 'nothing left to do');
+    assert.equal(added(second.streams).length, 0);
+  });
+});
+
+test('the default stays on the language a first run chose (Scrubs 2026 after the first run)', () => {
+  const { result } = run(stereo, [
+    video(0),
+    audio(1, 'fre', 'aac', 2, { tags: { title: 'AAC 2.0 (normalized)' }, disposition: { default: 1 } }),
+    audio(2, 'eng', 'aac', 2, { tags: { title: 'AAC 2.0 (normalized)' } }),
+    audio(3, 'eng', 'eac3', 6, { tags: { title: 'VO' } }),
+    audio(4, 'fre', 'eac3', 6, { tags: { title: 'VF' } }),
+  ]);
+  assert.equal(result.outputNumber, 2);
+});

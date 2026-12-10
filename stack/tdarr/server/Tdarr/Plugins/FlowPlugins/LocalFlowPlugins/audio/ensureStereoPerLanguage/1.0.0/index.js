@@ -98,8 +98,14 @@ const planStereoTracks = (streams) => {
   };
   const isCovered = (lang) => Boolean(keptOwnByLang[lang]) || isStereoAac(primaryTrackOf(lang));
 
-  const primarySource = sources.find((s) => flag(s, 'default')) || sources[0];
-  const primary = primarySource ? langKey(primarySource) : null;
+  // The primary language is the one of the default track, our own tracks
+  // included. Looking at the source tracks only made the plan unstable: once
+  // this plugin had moved the default from the French source to the French
+  // stereo track, no source track was default any more, the first one (the
+  // English original) became primary, and the next run moved the default to
+  // English (seen on 2026-12-10 when the library was requeued).
+  const primaryTrack = kept.find((s) => !isAccessory(s) && flag(s, 'default')) || sources[0];
+  const primary = primaryTrack ? langKey(primaryTrack) : null;
   const languages = [];
   sources.forEach((s) => { if (!languages.includes(langKey(s))) languages.push(langKey(s)); });
   if (primary) languages.sort((a, b) => Number(b === primary) - Number(a === primary));
@@ -123,7 +129,7 @@ const planStereoTracks = (streams) => {
   } else if (primary && keptOwnByLang[primary]) {
     defaultTarget = { index: keptOwnByLang[primary].index };
   } else {
-    const fallback = kept.find((s) => flag(s, 'default')) || primarySource
+    const fallback = kept.find((s) => flag(s, 'default')) || primaryTrack
       || kept.find(isOwn) || kept[0];
     if (fallback) defaultTarget = { index: fallback.index };
   }
