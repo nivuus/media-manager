@@ -7,7 +7,11 @@ committed flow and checks the properties the flow is built on:
 
   - every edge joins two existing nodes, every node is reachable from the input;
   - no path reaches an ffmpeg execution without first setting aside the
-    subtitle tracks ffmpeg cannot read (it would fail on them);
+    subtitle tracks ffmpeg cannot read (it would fail on them), dropping
+    secondary video streams, and clearing the statistics tags re-encoded
+    streams would inherit;
+  - no file is re-encoded on its overall bitrate alone: above the overall
+    threshold, the video stream itself is measured;
   - every path from an ffmpeg execution to Replace Original File goes through
     the subtitle restore check, the duration guard and the size guard;
   - the committed JSON is what the build script produces.
@@ -78,8 +82,18 @@ for nid, n in nodes.items():
 for start in [nid for nid, p in plugin.items() if p == "ffmpegCommandStart"]:
     for path in paths(succ, start, lambda nid: plugin[nid] == "ffmpegCommandExecute"):
         if plugin[path[-1]] == "ffmpegCommandExecute":
-            check(f"{' -> '.join(path)} sets subtitles aside",
-                  any(plugin[nid] == "setAsideUnreadableSubtitles" for nid in path), True)
+            for step in ("setAsideUnreadableSubtitles", "keepPrimaryVideo", "clearStaleStatisticsTags"):
+                check(f"{' -> '.join(path)} runs {step}",
+                      any(plugin[nid] == step for nid in path), True)
+
+# The overall bitrate counts every audio track: above it, only the measured
+# video stream may send a file to the encoder.
+overall = [e for e in flow["flowEdges"] if plugin.get(e["source"]) == "checkOverallBitrate"]
+check("some overall bitrate guard", len(overall) > 0, True)
+for e in overall:
+    if e["sourceHandle"] == "2":
+        check(f"{e['source']} above threshold goes to a video stream measure",
+              plugin[e["target"]], "checkVideoStreamBitrate")
 
 # After ffmpeg: nothing replaces the original without the restore check and both guards.
 GUARDS = ["checkFlowVariable", "compareFileDurationRatio", "compareFileSizeRatio"]

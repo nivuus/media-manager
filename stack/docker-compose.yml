@@ -302,11 +302,22 @@ services:
       - serverIP=0.0.0.0
       - serverPort=8266
       - webUIPort=8265
+      # With inContainer=false the server believes it runs on a desktop and,
+      # openBrowser defaulting to true, tries to open a browser at every start:
+      # "No such file or directory (os error 2)" right after "Tdarr_WebUI
+      # running" (reproduced on throwaway containers of this image).
+      # inContainer stays false on purpose: true would also switch the server
+      # from its bundled ffmpeg to tdarr-ffmpeg, a change of its own.
       - inContainer=false
+      - openBrowser=false
       - internalNode=false
     volumes:
       - ./tdarr/server:/app/server
       - ./tdarr/configs:/app/configs
+      # Logs outlive the container: unmounted, every recreate (each image
+      # bump) erased the server log, the only record of node deregistrations
+      # and of files dropped from staging. Tdarr rotates them (maxLogSizeMB).
+      - ./tdarr/logs/server:/app/logs
       - ${MEDIA_ROOT}:/media
       - ./tdarr_cache:/temp
     logging:
@@ -353,6 +364,7 @@ services:
       - default
     volumes:
       - ./tdarr/configs:/app/configs
+      - ./tdarr/logs/node:/app/logs
       - ./tdarr_cache:/temp
       - ${MEDIA_ROOT}:/media
     logging:
@@ -409,6 +421,7 @@ services:
       - default
     volumes:
       - ./tdarr/configs-nvenc:/app/configs
+      - ./tdarr/logs/node-nvenc:/app/logs
       - ./tdarr_cache:/temp
       - ${MEDIA_ROOT}:/media
     logging:

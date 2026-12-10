@@ -99,6 +99,8 @@ def encode_chain(p, color, x0):
              inputs={"inputArguments": "", "outputArguments": (color + MUX).strip()}, x=x0-300, y=860))
     add(node(f"{p}_NSTEREO", f"Stereo per language NVENC {p}", "ensureStereoPerLanguage", repo="Local",
              inputs=STEREO, x=x0-300, y=890))
+    add(node(f"{p}_NSTATS", f"Clear Stale Stats NVENC {p}", "clearStaleStatisticsTags", repo="Local",
+             x=x0-300, y=905))
     add(node(f"{p}_NEXEC", f"Exec NVENC {p}", "ffmpegCommandExecute", x=x0-300, y=920))
     # --- sous-chaîne QSV (sortie 2 : pas de NVENC sur ce node) ---
     add(node(f"{p}_RES", f"Check Resolution {p}", "checkVideoResolution", x=x0, y=680))
@@ -110,6 +112,8 @@ def encode_chain(p, color, x0):
              inputs={"inputArguments": "", "outputArguments": (color + MUX).strip()}, x=x0, y=860))
     add(node(f"{p}_STEREO", f"Stereo per language QSV {p}", "ensureStereoPerLanguage", repo="Local",
              inputs=STEREO, x=x0, y=890))
+    add(node(f"{p}_STATS", f"Clear Stale Stats QSV {p}", "clearStaleStatisticsTags", repo="Local",
+             x=x0, y=905))
     add(node(f"{p}_EXEC", f"Exec QSV {p}", "ffmpegCommandExecute", x=x0, y=920))
     add(node(f"{p}_CSTART", f"Begin CPU {p}", "ffmpegCommandStart", x=x0+300, y=920))
     add(node(f"{p}_CMKV", f"Set MKV CPU {p}", "ffmpegCommandSetContainer",
@@ -123,6 +127,8 @@ def encode_chain(p, color, x0):
              inputs={"inputArguments": "", "outputArguments": (color + MUX).strip()}, x=x0+300, y=1160))
     add(node(f"{p}_CSTEREO", f"Stereo per language CPU {p}", "ensureStereoPerLanguage", repo="Local",
              inputs=STEREO, x=x0+300, y=1190))
+    add(node(f"{p}_CSTATS", f"Clear Stale Stats CPU {p}", "clearStaleStatisticsTags", repo="Local",
+             x=x0+300, y=1205))
     add(node(f"{p}_CEXEC", f"Exec CPU {p}", "ffmpegCommandExecute", x=x0+300, y=1220))
     # câblage commun + aiguillage par node
     link(f"{p}_START", 1, f"{p}_MKV", f"{p}_e1"); link(f"{p}_MKV", 1, f"{p}_RM", f"{p}_e2")
@@ -135,7 +141,8 @@ def encode_chain(p, color, x0):
     for key in ("SD", "720", "1080", "4K"):
         link(f"{p}_N{key}", 1, f"{p}_NENC", f"{p}_nq{key}")
     link(f"{p}_NENC", 1, f"{p}_NARGS", f"{p}_n4"); link(f"{p}_NARGS", 1, f"{p}_NSTEREO", f"{p}_n5")
-    link(f"{p}_NSTEREO", 1, f"{p}_NEXEC", f"{p}_n5a"); link(f"{p}_NSTEREO", 2, f"{p}_NEXEC", f"{p}_n5b")
+    link(f"{p}_NSTEREO", 1, f"{p}_NSTATS", f"{p}_n5a"); link(f"{p}_NSTEREO", 2, f"{p}_NSTATS", f"{p}_n5b")
+    link(f"{p}_NSTATS", 1, f"{p}_NEXEC", f"{p}_n5c")
     link(f"{p}_NEXEC", 1, "V6_SUBS", f"{p}_n6"); link(f"{p}_NEXEC", "err1", f"{p}_CSTART", f"{p}_nerr")
     # câblage QSV
     for h, key in RES_MAP:
@@ -143,14 +150,16 @@ def encode_chain(p, color, x0):
     for key in ("SD", "720", "1080", "4K"):
         link(f"{p}_{key}", 1, f"{p}_ENC", f"{p}_eq{key}")
     link(f"{p}_ENC", 1, f"{p}_ARGS", f"{p}_e4"); link(f"{p}_ARGS", 1, f"{p}_STEREO", f"{p}_e5")
-    link(f"{p}_STEREO", 1, f"{p}_EXEC", f"{p}_e5a"); link(f"{p}_STEREO", 2, f"{p}_EXEC", f"{p}_e5b")
+    link(f"{p}_STEREO", 1, f"{p}_STATS", f"{p}_e5a"); link(f"{p}_STEREO", 2, f"{p}_STATS", f"{p}_e5b")
+    link(f"{p}_STATS", 1, f"{p}_EXEC", f"{p}_e5c")
     link(f"{p}_EXEC", 1, "V6_SUBS", f"{p}_e6"); link(f"{p}_EXEC", "err1", f"{p}_CSTART", f"{p}_eerr")
     # câblage CPU
     link(f"{p}_CSTART", 1, f"{p}_CMKV", f"{p}_c1"); link(f"{p}_CMKV", 1, f"{p}_CRM", f"{p}_c2")
     link(f"{p}_CRM", 1, f"{p}_CKEEPV", f"{p}_c3"); link(f"{p}_CKEEPV", 1, f"{p}_CVTT", f"{p}_c3k")
     link(f"{p}_CVTT", 1, f"{p}_CENC", f"{p}_c3v")
     link(f"{p}_CENC", 1, f"{p}_CARGS", f"{p}_c4"); link(f"{p}_CARGS", 1, f"{p}_CSTEREO", f"{p}_c5")
-    link(f"{p}_CSTEREO", 1, f"{p}_CEXEC", f"{p}_c5a"); link(f"{p}_CSTEREO", 2, f"{p}_CEXEC", f"{p}_c5b")
+    link(f"{p}_CSTEREO", 1, f"{p}_CSTATS", f"{p}_c5a"); link(f"{p}_CSTEREO", 2, f"{p}_CSTATS", f"{p}_c5b")
+    link(f"{p}_CSTATS", 1, f"{p}_CEXEC", f"{p}_c5c")
     # A CPU failure after a GPU failure is an error, not a reason to keep the
     # original quietly: no err1 edge, so the job ends as transcodeError.
     link(f"{p}_CEXEC", 1, "V6_SUBS", f"{p}_c6")
@@ -178,23 +187,37 @@ add(node("V6_COMPAT", "Already Compatible", "comment",
 # Un codec compatible (HEVC/H264) n'est PLUS gardé aveuglément : s'il est trop gros
 # pour sa résolution (REMUX 4K à 50-80 Mbps, BluRay 1080p lourds), on le ré-encode
 # quand même vers la cible qualité, sinon on le conserve tel quel (Path A/B).
-# Seuils GLOBAUX (bit_rate = débit overall, audio inclus ; vérifié sur Interstellar 58,9 Mbps) :
-#   4K/1440p > 35 Mbps -> ré-encode | 1080p > 20 Mbps -> ré-encode | 720p/SD/other -> conservé.
-# checkOverallBitrate : sortie 1 = DANS la plage [0, seuil] (sous le seuil, on garde),
-# sortie 2 = hors plage (au-dessus, on ré-encode). bit_rate manquant (0) -> sortie 1 = gardé.
+# Thresholds apply to the VIDEO stream: 4K/1440p > 35 Mbps -> re-encode,
+# 1080p > 20 Mbps -> re-encode, 720p/SD/other -> kept. Two steps:
+#   1. checkOverallBitrate (overall bit_rate, audio included): free, and it can
+#      only overstate the video. Under the threshold -> kept. bit_rate missing
+#      (0) -> output 1 = kept.
+#   2. above it, checkVideoStreamBitrate (Local) sums the video packets with
+#      ffprobe. Deciding on the overall figure alone re-encoded a film whose 22
+#      audio tracks made 20 of its 22 Mbit/s, and would have again on every
+#      requeue: no video encode can bring such a file under the threshold.
+# Both: output 1 = within (kept -> compat path), output 2 = above (re-encode).
 add(node("V6_BRES", "Res for bitrate guard", "checkVideoResolution", x=480, y=430))
 add(node("V6_BR1080", "1080p bitrate > 20 Mbps?", "checkOverallBitrate",
          inputs={"unit": "mbps", "greaterThan": 0, "lessThan": 20}, x=360, y=500))
 add(node("V6_BR4K", "4K bitrate > 35 Mbps?", "checkOverallBitrate",
          inputs={"unit": "mbps", "greaterThan": 0, "lessThan": 35}, x=600, y=500))
+add(node("V6_VBR1080", "1080p video stream > 20 Mbps?", "checkVideoStreamBitrate", repo="Local",
+         inputs={"maxMbps": "20"}, x=360, y=530))
+add(node("V6_VBR4K", "4K video stream > 35 Mbps?", "checkVideoStreamBitrate", repo="Local",
+         inputs={"maxMbps": "35"}, x=600, y=530))
 add(node("V6_HDR", "Check HDR Video", "checkHdr", x=350, y=400))
 # Dolby Vision is re-encoded as HDR10 (RPU lost); only the base layer is kept,
 # keepPrimaryVideo drops a profile 7 enhancement-layer track.
 # --- compatibility path: copy every stream, fix the audio only if needed ---
 add(node("C_START", "Begin Audio Fix", "ffmpegCommandStart", x=900, y=560))
+# keepPrimaryVideo runs here too: a second video stream (Dolby Vision profile 7
+# enhancement layer, alternate version) is dropped even when nothing is encoded.
+add(node("C_KEEPV", "Keep Primary Video", "keepPrimaryVideo", repo="Local", x=900, y=575))
 add(node("C_VTT", "Set Aside Unreadable Subs", "setAsideUnreadableSubtitles", repo="Local", x=900, y=590))
 add(node("C_STEREO", "Stereo per language", "ensureStereoPerLanguage", repo="Local",
          inputs=STEREO, x=900, y=620))
+add(node("C_STATS", "Clear Stale Stats", "clearStaleStatisticsTags", repo="Local", x=900, y=650))
 add(node("C_EXEC", "Exec Audio Fix", "ffmpegCommandExecute", x=900, y=680))
 # compareFileSizeRatio: output 1 = size WITHIN range (replace), 2 = out of range.
 # Compatibility over size: no upper bound (a bigger result is taken). Only the
@@ -239,12 +262,16 @@ link("V6_BRES", 5, "V6_BR4K", "e_br5")                # 1440p -> seuil 4K (35 Mb
 link("V6_BRES", 6, "V6_BR4K", "e_br6"); link("V6_BRES", 7, "V6_BR4K", "e_br7")
 link("V6_BRES", 8, "V6_BR4K", "e_br8"); link("V6_BRES", 9, "C_START", "e_br9")
 # output 1 = under the threshold (kept -> compat path); output 2 = above (re-encoded)
-link("V6_BR1080", 1, "C_START", "e_b10a"); link("V6_BR1080", 2, "V6_HDR", "e_b10b")
-link("V6_BR4K", 1, "C_START", "e_b4a"); link("V6_BR4K", 2, "V6_HDR", "e_b4b")
-# compat path: output 1 = the audio needs fixing, output 2 = nothing to do
-link("C_START", 1, "C_VTT", "e_cs")
+link("V6_BR1080", 1, "C_START", "e_b10a"); link("V6_BR1080", 2, "V6_VBR1080", "e_b10b")
+link("V6_BR4K", 1, "C_START", "e_b4a"); link("V6_BR4K", 2, "V6_VBR4K", "e_b4b")
+link("V6_VBR1080", 1, "C_START", "e_vb10a"); link("V6_VBR1080", 2, "V6_HDR", "e_vb10b")
+link("V6_VBR4K", 1, "C_START", "e_vb4a"); link("V6_VBR4K", 2, "V6_HDR", "e_vb4b")
+# compat path: output 1 = something to change (audio, default track, a dropped
+# video stream), output 2 = nothing to do
+link("C_START", 1, "C_KEEPV", "e_cs"); link("C_KEEPV", 1, "C_VTT", "e_ck")
 link("C_VTT", 1, "C_STEREO", "e_cv")
-link("C_STEREO", 1, "C_EXEC", "e_cst1"); link("C_STEREO", 2, "V6_COMPAT", "e_cst2")
+link("C_STEREO", 1, "C_STATS", "e_cst1"); link("C_STEREO", 2, "V6_COMPAT", "e_cst2")
+link("C_STATS", 1, "C_EXEC", "e_cstat")
 link("C_EXEC", 1, "V6_SUBS", "e_cex")
 # Path C : ré-encode -> split HDR/SDR
 link("V6_HDR", 1, hdr, "e_hdr1"); link("V6_HDR", 2, sdr, "e_hdr2")

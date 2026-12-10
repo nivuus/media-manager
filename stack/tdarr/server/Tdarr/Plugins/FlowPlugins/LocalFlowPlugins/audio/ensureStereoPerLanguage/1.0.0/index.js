@@ -87,7 +87,16 @@ const planStereoTracks = (streams) => {
   });
   const kept = audio.filter((s) => !remove.includes(s.index));
   const sources = kept.filter((s) => !isOwn(s) && !isAccessory(s));
-  const covered = new Set(kept.filter(isStereoAac).map(langKey));
+  // A language is covered by one of our compliant tracks, or when its primary
+  // track (its default one, else its first) already is AAC stereo. Any stereo
+  // AAC track of the language is not enough: a commentary track whose
+  // disposition is not flagged would then stand in for the main mix, and the
+  // language would never get its normalised track.
+  const primaryTrackOf = (lang) => {
+    const ofLang = sources.filter((s) => langKey(s) === lang);
+    return ofLang.find((s) => flag(s, 'default')) || ofLang[0];
+  };
+  const isCovered = (lang) => Boolean(keptOwnByLang[lang]) || isStereoAac(primaryTrackOf(lang));
 
   const primarySource = sources.find((s) => flag(s, 'default')) || sources[0];
   const primary = primarySource ? langKey(primarySource) : null;
@@ -96,15 +105,17 @@ const planStereoTracks = (streams) => {
   if (primary) languages.sort((a, b) => Number(b === primary) - Number(a === primary));
 
   const add = languages
-    .filter((lang) => !covered.has(lang))
+    .filter((lang) => !isCovered(lang))
     .map((lang) => {
       const source = bestSource(sources.filter((s) => langKey(s) === lang));
       return { lang, sourceIndex: source.index, channels: Math.min(2, Number(source.channels) || 2) };
     });
 
   // The stereo track of the primary language is the default, as the previous
-  // plugin intended; without one, the first existing default is kept. Either
-  // way exactly one audio track ends up flagged default.
+  // plugin intended; without one, the first existing default is kept, and a
+  // file with no default at all gets one on its primary track (players
+  // otherwise pick a track of their own choosing). Either way exactly one
+  // audio track ends up flagged default whenever the file has audio.
   let defaultTarget = null;
   const primaryAdd = add.find((a) => a.lang === primary);
   if (primaryAdd) {
@@ -112,8 +123,9 @@ const planStereoTracks = (streams) => {
   } else if (primary && keptOwnByLang[primary]) {
     defaultTarget = { index: keptOwnByLang[primary].index };
   } else {
-    const firstDefault = kept.find((s) => flag(s, 'default'));
-    if (firstDefault) defaultTarget = { index: firstDefault.index };
+    const fallback = kept.find((s) => flag(s, 'default')) || primarySource
+      || kept.find(isOwn) || kept[0];
+    if (fallback) defaultTarget = { index: fallback.index };
   }
   return { remove, add, defaultTarget };
 };
@@ -186,7 +198,7 @@ const plugin = (args) => {
   }
 
   let changed = plan.remove.length > 0 || added.length > 0;
-  // With no target (no track flagged default anywhere), defaults are left alone.
+  // No target only when the file has no audio left at all.
   const target = plan.defaultTarget;
   streams
     .filter((s) => s.codec_type === 'audio' && !s.removed && !added.includes(s))

@@ -4,66 +4,13 @@
 // Run: node --test tests/tdarr_plugins.test.cjs
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Module = require('node:module');
-const path = require('node:path');
+const {
+  load, video, audio, sub, run, live, audioOut, arg, added, isDefaultAfter,
+} = require('./tdarr_harness.cjs');
 
-const PLUGINS = path.join(__dirname, '..', 'stack', 'tdarr', 'server', 'Tdarr', 'Plugins',
-  'FlowPlugins', 'LocalFlowPlugins');
-
-// Tdarr injects `methods/lib` at runtime; the plugins only use loadDefaultValues.
-const realResolve = Module._resolveFilename;
-Module._resolveFilename = function resolve(request, ...rest) {
-  if (request.endsWith('/methods/lib')) return 'tdarr-methods-lib';
-  return realResolve.call(this, request, ...rest);
-};
-require.cache['tdarr-methods-lib'] = {
-  id: 'tdarr-methods-lib', filename: 'tdarr-methods-lib', loaded: true,
-  exports: () => ({
-    loadDefaultValues: (inputs, details) => Object.fromEntries(
-      details().inputs.map((i) => [i.name, (inputs || {})[i.name] ?? i.defaultValue])),
-  }),
-};
-
-const stereo = require(path.join(PLUGINS, 'audio/ensureStereoPerLanguage/1.0.0/index.js'));
-const keepVideo = require(path.join(PLUGINS, 'video/keepPrimaryVideo/1.0.0/index.js'));
-const setAside = require(path.join(PLUGINS, 'subtitles/setAsideUnreadableSubtitles/1.0.0/index.js'));
-
-const video = (index, extra = {}) => ({ index, codec_type: 'video', codec_name: 'hevc', width: 3840, height: 2160, ...extra });
-const audio = (index, lang, codec, channels, extra = {}) => ({
-  index, codec_type: 'audio', codec_name: codec, channels, sample_rate: '48000',
-  tags: lang ? { language: lang, ...(extra.tags || {}) } : (extra.tags || undefined),
-  disposition: { default: 0, comment: 0, ...(extra.disposition || {}) },
-});
-const sub = (index, lang) => ({ index, codec_type: 'subtitle', codec_name: 'subrip', tags: { language: lang }, disposition: { default: 0 } });
-
-// Mirrors ffmpegCommandStart: every probed stream becomes a mapped copy.
-const run = (plugin, probed, shouldProcess = false) => {
-  const logs = [];
-  const args = {
-    inputs: {},
-    inputFileObj: { _id: '/media/x.mkv' },
-    jobLog: (m) => logs.push(m),
-    variables: {
-      ffmpegCommand: {
-        init: true,
-        shouldProcess,
-        streams: probed.map((s) => ({ ...s, removed: false, mapArgs: ['-map', `0:${s.index}`], inputArgs: [], outputArgs: [] })),
-      },
-    },
-  };
-  const result = plugin.plugin(args);
-  return { result, streams: args.variables.ffmpegCommand.streams, command: args.variables.ffmpegCommand, logs };
-};
-const live = (streams) => streams.filter((s) => !s.removed);
-const audioOut = (streams) => live(streams).filter((s) => s.codec_type === 'audio');
-const arg = (stream, name) => stream.outputArgs[stream.outputArgs.indexOf(`${name}:{outputIndex}`) + 1];
-const added = (streams) => streams.filter((s) => s.mapArgs[1] !== `0:${s.index}`);
-const isDefaultAfter = (s) => {
-  const d = arg(s, '-disposition');
-  if (d === '+default') return true;
-  if (d === '-default') return false;
-  return Number((s.disposition || {}).default) === 1;
-};
+const stereo = load('audio/ensureStereoPerLanguage/1.0.0');
+const keepVideo = load('video/keepPrimaryVideo/1.0.0');
+const setAside = load('subtitles/setAsideUnreadableSubtitles/1.0.0');
 
 test('legacy file: 96 kHz track rebuilt, every language covered, one default', () => {
   // Casino Royale as the previous plugin left it.
@@ -236,4 +183,67 @@ test('a DTS source is decoded core-only, other codecs are left alone', () => {
   const byLang = Object.fromEntries(added(streams).map((s) => [s.tags.language, s]));
   assert.deepEqual(byLang.rus.inputArgs, ['-core_only:2', '1']);
   assert.deepEqual(byLang.fre.inputArgs, []);
+});
+
+// Scrubs S01E21: the main mix is AC-3 stereo, and an AAC stereo commentary
+// track carries no comment disposition. That track used to cover the
+// language, so the file never got its normalised track, nor a default.
+test('an unflagged secondary AAC stereo track does not stand in for the main mix', () => {
+  const { result, streams } = run(stereo, [
+    video(0),
+    audio(1, 'eng', 'ac3', 2),
+    audio(2, 'eng', 'aac', 2),
+  ]);
+  assert.equal(result.outputNumber, 1);
+  const news = added(streams);
+  assert.deepEqual(news.map((s) => s.mapArgs[1]), ['0:1']);
+  assert.deepEqual(audioOut(streams).filter(isDefaultAfter), news);
+});
+
+test('a 5.1 main mix gets a downmix even when a stereo AAC track of its language follows', () => {
+  const { streams } = run(stereo, [
+    video(0),
+    audio(1, 'fre', 'eac3', 6, { disposition: { default: 1 } }),
+    audio(2, 'fre', 'aac', 2),
+  ]);
+  assert.deepEqual(added(streams).map((s) => s.mapArgs[1]), ['0:1']);
+});
+
+test('a file with no default audio track gets exactly one, on its primary track', () => {
+  // Top Gear France S05E08: one untagged AAC stereo track, nothing flagged.
+  const { result, streams } = run(stereo, [video(0), audio(1, undefined, 'aac', 2)]);
+  assert.equal(result.outputNumber, 1);
+  assert.equal(added(streams).length, 0);
+  assert.deepEqual(audioOut(streams).filter(isDefaultAfter).map((s) => s.index), [1]);
+});
+
+test('with no default flagged, the primary language wins over the order of our own tracks', () => {
+  const { streams } = run(stereo, [
+    video(0),
+    audio(1, 'eng', 'aac', 2),
+    audio(2, 'fre', 'aac', 2, { tags: { title: 'AAC 2.0 (normalized)' } }),
+    audio(3, 'fre', 'ac3', 6),
+  ]);
+  assert.equal(added(streams).length, 0);
+  assert.deepEqual(audioOut(streams).filter(isDefaultAfter).map((s) => s.index), [1]);
+});
+
+test('keepPrimaryVideo marks the command as having work only when it drops a stream', () => {
+  const dropped = run(keepVideo, [video(0), video(1), audio(2, 'eng', 'aac', 2)]);
+  assert.equal(dropped.command.shouldProcess, true);
+  const untouched = run(keepVideo, [video(0), audio(1, 'eng', 'aac', 2), video(2, { codec_name: 'png' })]);
+  assert.equal(untouched.command.shouldProcess, false);
+});
+
+test('on the compatibility path a dropped second video makes the stereo step process the file', () => {
+  const probed = [
+    video(0), video(1, { width: 1920, height: 1080 }),
+    audio(2, 'fre', 'aac', 2, { tags: { title: 'AAC 2.0 (normalized)' }, disposition: { default: 1 } }),
+  ];
+  const first = run(keepVideo, probed);
+  const args = {
+    inputs: {}, inputFileObj: { _id: '/media/x.mkv' }, jobLog: () => {},
+    variables: { ffmpegCommand: first.command },
+  };
+  assert.equal(stereo.plugin(args).outputNumber, 1);
 });
