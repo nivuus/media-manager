@@ -34,6 +34,16 @@ Compatibility first, size second:
   of the language used to do, so a secondary stereo AAC track (an unflagged
   commentary, or a stereo mix behind a 5.1 main track) stood in for the main
   mix: 40 files in December 2026 had a language covered that way only.
+  The primary language is read from the default track, ours included: read
+  from the source tracks only, it changed once a first run had moved the
+  default onto our track, and the next run moved the default to the first
+  source's language. From 2026-10-07 to 2026-12-10 that turned 326 files,
+  nearly all French by default, to another language on their second pass;
+  310 still in that state were set back with `mkvpropedit` from the job
+  reports' before/after probes (plan and previous state in
+  `/var/lib/nivuus/backups/media-manager-default-audio-repair-2026-12-10.json`).
+  The tests now check that a second run on the plugin's own output changes
+  nothing.
 - **Kept file** — on the compatibility path the file goes through
   `Begin Command → keepPrimaryVideo → setAsideUnreadableSubtitles →
   ensureStereoPerLanguage → clearStaleStatisticsTags → Execute`: a copy of
