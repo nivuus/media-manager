@@ -51,6 +51,19 @@ GLOBAL_SETTINGS_ID = "globalsettings"
 GLOBAL_SETTINGS = {"pluginAutoUpdate": False}
 
 
+def decode(resp):
+    """A reply's body: parsed when the server says it is JSON, else the text.
+
+    Not every endpoint answers JSON: sync-plugins replies `OK` as text/plain.
+    """
+    body = resp.read()
+    if not body:
+        return None
+    if resp.headers.get_content_type() == "application/json":
+        return json.loads(body)
+    return body.decode(resp.headers.get_content_charset() or "utf-8")
+
+
 class Tdarr:
     def __init__(self, url):
         self.url = url.rstrip("/")
@@ -60,8 +73,7 @@ class Tdarr:
             f"{self.url}/api/v2/{path}", data=json.dumps({"data": data}).encode(),
             headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=60) as resp:
-            body = resp.read()
-        return json.loads(body) if body else None
+            return decode(resp)
 
     def get(self, path):
         with urllib.request.urlopen(f"{self.url}/api/v2/{path}", timeout=60) as resp:

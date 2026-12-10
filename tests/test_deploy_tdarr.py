@@ -8,10 +8,12 @@ leave it alone otherwise, and fail when the archive is not rebuilt.
 
 Run: python3 tests/test_deploy_tdarr.py
 """
+import http.server
 import os
 import pathlib
 import sys
 import tempfile
+import threading
 import time
 
 sys.dont_write_bytecode = True
@@ -83,6 +85,32 @@ with tempfile.TemporaryDirectory() as root:
     deploy_tdarr.sync_plugins(server, False, lambda label, action: None,
                               plugins=plugins, archive=archive, timeout=1)
     check("dry run: nothing posted", server.calls, [])
+
+# The real client against a real HTTP server: sync-plugins answers "OK" as
+# text/plain, which the client used to feed to json.loads.
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path.endswith("/sync-plugins"):
+            body, kind = b"OK", "text/plain; charset=utf-8"
+        else:
+            body, kind = b'{"ok": true}', "application/json"
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+client = deploy_tdarr.Tdarr(f"http://127.0.0.1:{server.server_port}")
+check("text/plain reply", client.post("sync-plugins", {}), "OK")
+check("JSON reply", client.post("cruddb", {}), {"ok": True})
+server.shutdown()
 
 if failures:
     print("\n".join(failures))
