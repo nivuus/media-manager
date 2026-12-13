@@ -120,7 +120,7 @@ were retired; installing this release removes them from the host.
 | Service | Port(s) | Description |
 |---|---|---|
 | **Seerr** | 5055 | Request portal (localhost only) |
-| **Maintainerr** | 6246 | Rule-based media cleanup, tiered on free disk space (localhost only, no authentication) |
+| **Maintainerr** | 6246 | Rule-based media cleanup, tiered on free disk space (LAN only, no authentication) |
 | **Prowlarr** | 9696 | Indexer manager |
 | **FlareSolverr** | — | Cloudflare bypass for indexers |
 | **RDTClient** | 6500 | AllDebrid download client |

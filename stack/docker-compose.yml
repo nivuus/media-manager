@@ -229,7 +229,10 @@ services:
 
   # Rule-based media cleanup (it replaced media_cleanup.py). Its rules live in
   # its own database under ./maintainerr; see CLAUDE.md, "Disk Cleanup".
-  # NO authentication on the UI or the API: localhost only, like Seerr.
+  # NO authentication on the UI or the API. Published on every interface so the
+  # LAN can reach it: the host firewall forwards to Docker only from the `home`
+  # and `internal` zones (policy docker-forwarding), never from the WAN or the
+  # guest Wi-Fi.
   # No PUID/PGID handling in the image, it runs as the compose `user:`, so
   # ./maintainerr must belong to that user (the install hook creates it so).
   # No depends_on: it reads Plex/*arr/Tautulli/Seerr at run time and reports
@@ -242,7 +245,7 @@ services:
     environment:
       - TZ=${TZ}
     ports:
-      - 127.0.0.1:6246:6246
+      - 6246:6246
     # Plex runs with network_mode: host, so a bridge container reaches it only
     # through the host gateway. host-gateway resolves to that address at start,
     # so it survives the compose network being recreated (Maintainerr's Plex

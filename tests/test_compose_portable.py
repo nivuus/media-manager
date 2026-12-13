@@ -83,12 +83,13 @@ check("profil du node NVENC",
 check("profil de SABnzbd",
       main["services"]["sabnzbd"].get("profiles"), ["usenet"])
 
-# Maintainerr has no authentication on its UI or API: it is published on the
-# loopback only (a bare `6246:6246` would expose it on every interface), and it
-# does not run as root, so its data volume is the install hook's business.
+# Maintainerr has no authentication on its UI or API. It is published on every
+# interface on purpose, so the LAN can reach it; the host firewall keeps it off
+# the WAN and the guest Wi-Fi. It does not run as root, so its data volume is
+# the install hook's business.
 maintainerr = main["services"]["maintainerr"]
-check("maintainerr: port on loopback only",
-      maintainerr.get("ports"), ["127.0.0.1:6246:6246"])
+check("maintainerr: port published for the LAN",
+      maintainerr.get("ports"), ["6246:6246"])
 check("maintainerr: runs as the stack user",
       maintainerr.get("user"), "${PUID}:${PGID}")
 check("maintainerr: not in the QSV overlay",
