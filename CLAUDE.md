@@ -166,7 +166,7 @@ same reason. Searching everything at once made the indexers answer 429 and
 Prowlarr disabled them for hours. Logs go to stdout and to
 `/var/log/media-manager/update-wanted.log`, same rotation as above.
 
-**Disk Cleanup** is **Maintainerr** (`maintainerr`, `127.0.0.1:6246`), not a
+**Disk Cleanup** is **Maintainerr** (`maintainerr`, port `6246`), not a
 script: `media_cleanup.py` and its timer were retired on 2026-09-29, and the
 install hook removes them from a host that still has them
 (`hooks/retired.py`). Its rules live in Maintainerr's own database
@@ -487,9 +487,11 @@ to its footprintId through `POST /api/v2/client/status-tables` with
 - Seerr is **localhost-only** (`127.0.0.1:5055`)
 - Lingarr is **localhost-only** (`127.0.0.1:9876`): its onboarding endpoint is
   anonymous and switches authentication off (see `docs/claude/lingarr.md`).
-- Maintainerr is **localhost-only** (`127.0.0.1:6246`) and has **no
-  authentication** on its UI or API: anyone who can reach the port can delete
-  media through it. Never publish it on another interface.
+- Maintainerr is published on every interface (`6246`) so the LAN can use it,
+  and has **no authentication** on its UI or API: anyone who can reach the
+  port can delete media through it. It relies on the host firewall forwarding
+  to Docker only from the `home` and `internal` zones; never open it to the
+  WAN or the guest Wi-Fi.
 - Downloads via AllDebrid (no local P2P exposure)
 - User quotas in Seerr: 10 movies/TV per 7 days
 - API keys are configured via `.env` (not tracked in git)
