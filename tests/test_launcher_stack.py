@@ -127,6 +127,10 @@ check("ipv6 host keeps its brackets",
       "http://[fe80::1]:32400")
 check("plex version parsed", discovery._plex_version('<MediaContainer version="1.2.3" x="1"/>'), "1.2.3")
 check("json version parsed", discovery._json_field("Version")('{"Version": "10.1"}'), "10.1")
+check("jellyfin /System/Info/Public body", discovery.SERVICES["jellyfin"][3]('{"version":"12.4.0","productName":"Jellyfin Server"}'), "12.4.0")
+check("jellyfin body after the wizard", discovery.SERVICES["jellyfin"][3]('{"Version":"12.4.0"}'), "12.4.0")
+check("seerr /api/v1/status body", discovery.SERVICES["seerr"][3]('{"version":"3.5.2","commitTag":"x"}'), "3.5.2")
+check("music assistant /info body", discovery.SERVICES["music-assistant"][3]('{"server_version":"2.10.16"}'), "2.10.16")
 check("bad json version is None", discovery._json_field("Version")("<html>"), None)
 check("closed port is absent", discovery.probe("home-assistant", host="127.0.0.1", timeout=0.2)[0]
       in (True, False), True)

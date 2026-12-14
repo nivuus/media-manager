@@ -32,10 +32,13 @@ CACHE_SECONDS = 10
 
 def _json_field(field):
     def parse(body):
+        # Case-insensitive: Jellyfin answers "version" while its startup
+        # wizard runs and "Version" once it is done.
         try:
-            value = json.loads(body).get(field)
+            fields = {k.lower(): v for k, v in json.loads(body).items()}
         except (ValueError, AttributeError):
             return None
+        value = fields.get(field.lower())
         return value if isinstance(value, str) else None
     return parse
 
