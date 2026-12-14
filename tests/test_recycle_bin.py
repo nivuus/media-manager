@@ -229,13 +229,21 @@ check("hook: run once with the effective .env",
 with mock.patch.object(activate.recycle_bin, "ensure_dirs") as dirs, \
         mock.patch.object(activate.recycle_bin, "configure",
                           return_value=["radarr: set"]) as conf, \
+        mock.patch.object(activate.delay_profile, "configure",
+                          return_value=[]) as delay, \
+        mock.patch.object(activate.fail_downloads, "configure",
+                          return_value=[]) as fail, \
         mock.patch("sys.stdout", new=io.StringIO()):
-    activate.configure_recycle_bin(DEPLOY_FILES[".env"].replace(
+    activate.configure_arr_settings(DEPLOY_FILES[".env"].replace(
         "RADARR_API_KEY=", "RADARR_API_KEY=rk"))
 check("step: dirs under MEDIA_ROOT, owned by PUID:PGID",
       dirs.call_args.args, ("/srv/media", 1000, 1000))
 check("step: keys from the .env", conf.call_args.args[0],
       {"RADARR_API_KEY": "rk", "SONARR_API_KEY": "set-by-hand"})
+check("step: the delay profile gets the same keys", delay.call_args.args[0],
+      conf.call_args.args[0])
+check("step: failDownloads gets the same keys", fail.call_args.args[0],
+      conf.call_args.args[0])
 
 
 def failing(env_text):
