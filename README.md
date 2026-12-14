@@ -83,10 +83,10 @@ overwritten, data directories owned by PUID/PGID 1000), then:
   `activate` phase: Radarr, Sonarr, Prowlarr, Seerr, Tautulli; Bazarr's stays
   manual), then starts everything.
 
-`.env.example` documents every variable, for a hand-made install. It does not
-install the systemd maintenance timers (they are part of the installer's
-`install` phase on a system that has it); run `sudo python3 hooks/install.py`
-through `install.sh` to get the unit files, and enable them with `systemctl`.
+`.env.example` documents every variable, for a hand-made install. The hook
+also places the systemd maintenance units; arming them is the installer's
+`activate` phase, so on a standalone host run
+`sudo systemctl enable --now media-manager-reset-error.timer media-manager-update-wanted.timer`.
 Open ports are your firewall's business: Maintainerr and the *arr UIs have no
 authentication. A reverse proxy (Pomerium, Caddy) is optional and out of scope.
 
