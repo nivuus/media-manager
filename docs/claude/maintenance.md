@@ -49,8 +49,10 @@ imports.
 ManualImport that imported nothing: there is no history event, and the command
 list is short and in memory. Counting attempts would therefore need a state
 file. The bound is the existing age rule: a row still import-pending 72 h after
-it was added is removed with a blocklist, so a daily run tries it at most three
-times.
+it was added is removed with a blocklist. The run is hourly since 2026-12-14,
+so that is up to 72 tries; each is a local ffprobe of the download, with no
+indexer query, and a release the apps call unimportable ("No files found ...",
+download on disk) is blocklisted at its first run instead.
 
 **Replacement search** (`replacement_search.py`). After a removal with a
 blocklist, Radarr/Sonarr already search again when `autoRedownloadFailed` is on

@@ -7,8 +7,7 @@ has blocked, since the refresh skips it. GET /queue succeeds all the same,
 and the purge acts on absence: it deletes the old files no queue lists. A
 queue the clients did not demonstrably feed would let it delete a completed,
 unimported download (audit C2, through a read that succeeded). The timer is
-Persistent=true, so a missed 06:00 run fires at boot, when the queues are
-cold.
+Persistent=true, so a missed run fires at boot, when the queues are cold.
 
 A queue is trusted when every step passes for its instance: the clients
 check, a queue refresh the run waits for, the read itself, and the clients
