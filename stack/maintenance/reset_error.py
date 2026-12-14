@@ -1,4 +1,4 @@
-"""Daily clean-up of the Radarr/Sonarr download queues and of the Downloads directory.
+"""Hourly clean-up of the Radarr/Sonarr download queues and of the Downloads directory.
 
 Run by media-manager-reset-error.service through stack/reset-error.py, which
 only calls main(): a file name with a hyphen cannot be imported, and this

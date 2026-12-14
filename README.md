@@ -102,7 +102,7 @@ Two systemd timers are shipped by the package, and `activate` arms both:
 
 | Unit | Time | What it does |
 |---|---|---|
-| `media-manager-reset-error.timer` | 06:00 | Clears failed downloads, imports the completed-but-unimported ones |
+| `media-manager-reset-error.timer` | hourly | Clears failed downloads, imports the completed-but-unimported ones |
 | `media-manager-update-wanted.timer` | 07:00 | Searches a bounded, rotating slice of the missing backlog |
 
 ```bash

@@ -28,7 +28,7 @@ test:
 	          test_masked_units \
 	          test_update_wanted test_run_log test_atomic_env \
 	          test_install_hook test_retired test_data_dirs test_safe_copy test_safe_copy_writes \
-	          test_recycle_bin \
+	          test_recycle_bin test_delay_profile test_fail_downloads \
 	          test_activate_hook test_activate_waves test_lingarr_setup test_subtitles test_profiles; do \
 	    echo "--- $$t"; \
 	    $(PYTHON) $(PACKAGE_DIR)/tests/$$t.py || exit 1; \

@@ -1,8 +1,10 @@
 [Unit]
-Description=MediaManager — nettoyage quotidien des erreurs (06:00)
+Description=MediaManager — nettoyage horaire des erreurs de telechargement
 
 [Timer]
-OnCalendar=*-*-* 06:00:00
+# Every hour, not once a day: a download that finished but did not import,
+# or a grab that never started, used to hold a request up until 06:00.
+OnCalendar=*-*-* *:00:00
 Persistent=true
 RandomizedDelaySec=5m
 

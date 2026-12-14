@@ -26,12 +26,11 @@ lands in the bin too; the space only comes back when the bin is purged, and
 it must come back before Maintainerr's next batch is due, or the rules that
 watch free space would keep matching titles they no longer need to.
 """
-import json
 import os
 import time
-import urllib.error
 import urllib.request
 
+from arr_config import APPS, ArrConfigError, call, wait_ready
 from data_dirs import ensure_data_dirs
 
 BIN_DIR = ".recycle-bin"
@@ -40,18 +39,9 @@ CONTAINER_MEDIA_ROOT = "/data"
 CLEANUP_DAYS = 7
 DIR_MODE = 0o750
 
-# App -> (base URL on the host, .env variable holding its API key).
-APPS = {
-    "radarr": ("http://127.0.0.1:7878", "RADARR_API_KEY"),
-    "sonarr": ("http://127.0.0.1:8989", "SONARR_API_KEY"),
-}
-
-READY_TIMEOUT = 300
-READY_INTERVAL = 5
-
-
-class RecycleBinError(RuntimeError):
-    """An app did not come up, or refused the setting."""
+# The error this step raises; one class with delay_profile.py's, since both
+# come from the same client (arr_config.py).
+RecycleBinError = ArrConfigError
 
 
 def bin_path(app):
@@ -63,37 +53,6 @@ def ensure_dirs(media_root, uid, gid):
     """Create ${MEDIA_ROOT}/.recycle-bin/<app> for every app, owned by uid:gid."""
     ensure_data_dirs(media_root, uid, gid,
                      {f"{BIN_DIR}/{app}": DIR_MODE for app in APPS})
-
-
-def _call(base, key, method, path, body=None, opener=urllib.request.urlopen):
-    data = None if body is None else json.dumps(body).encode()
-    request = urllib.request.Request(
-        f"{base}/api/v3/{path}", data=data, method=method,
-        headers={"Content-Type": "application/json", "X-Api-Key": key})
-    try:
-        with opener(request, timeout=30) as response:
-            text = response.read().decode()
-    except urllib.error.HTTPError as exc:
-        # The validation errors Radarr/Sonarr return are the useful part.
-        detail = exc.read().decode(errors="replace")[:500]
-        raise RecycleBinError(f"{method} {base}/api/v3/{path}: {exc}: {detail}") from exc
-    except (urllib.error.URLError, OSError) as exc:
-        raise RecycleBinError(f"{method} {base}/api/v3/{path}: {exc}") from exc
-    try:
-        return json.loads(text) if text else None
-    except ValueError as exc:
-        raise RecycleBinError(f"{method} {base}/api/v3/{path}: not JSON") from exc
-
-
-def _wait_ready(base, key, opener, clock, sleep):
-    deadline = clock() + READY_TIMEOUT
-    while True:
-        try:
-            return _call(base, key, "GET", "system/status", opener=opener)
-        except RecycleBinError:
-            if clock() >= deadline:
-                raise
-            sleep(READY_INTERVAL)
 
 
 def configure(keys, opener=urllib.request.urlopen, clock=time.monotonic,
@@ -110,8 +69,8 @@ def configure(keys, opener=urllib.request.urlopen, clock=time.monotonic,
         if not key:
             messages.append(f"{app}: no API key ({variable}), recycle bin not set")
             continue
-        _wait_ready(base, key, opener, clock, sleep)
-        config = _call(base, key, "GET", "config/mediamanagement", opener=opener)
+        wait_ready(base, key, opener, clock, sleep)
+        config = call(base, key, "GET", "config/mediamanagement", opener=opener)
         if not isinstance(config, dict) or "id" not in config:
             raise RecycleBinError(f"{app}: unexpected media management config")
         current = (config.get("recycleBin") or "").strip()
@@ -121,7 +80,7 @@ def configure(keys, opener=urllib.request.urlopen, clock=time.monotonic,
         if current:
             messages.append(f"{app}: recycle bin set by hand to {current}, left as is")
             continue
-        _call(base, key, "PUT", f"config/mediamanagement/{config['id']}",
+        call(base, key, "PUT", f"config/mediamanagement/{config['id']}",
               {**config, "recycleBin": wanted, "recycleBinCleanupDays": CLEANUP_DAYS},
               opener=opener)
         messages.append(f"{app}: recycle bin {wanted}, purged after {CLEANUP_DAYS} days")

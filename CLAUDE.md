@@ -60,6 +60,8 @@ avait posé (`hooks/retired.py`). Tests : `make test`.
   prerequisite, turning it on for an existing install.
 - [`tdarr.md`](docs/claude/tdarr.md) — the flow and its Local plugins, how to
   deploy a change, and why a flow change must be followed by a requeue.
+- [`request-latency.md`](docs/claude/request-latency.md) — request to playable:
+  where the time goes, the delay profile, fake releases, the slow indexer.
 
 ## Essential Commands
 
@@ -133,15 +135,14 @@ files-gone for the run, with a warning, not a failure — a fresh install only
 waits for its first import. Exit status is 1 on any API/I/O failure — the
 install hook wires that to `OnFailure=systemd-failure-notify@%n.service`
 through a drop-in, when the host provides that unit. One such alert is
-expected after a reboot that missed 06:00: the timer is `Persistent=true`
+expected after a reboot that missed a run: the timer is `Persistent=true`
 and the unit is only ordered `After=docker.service`, so the catch-up run at
 boot can reach Radarr/Sonarr before they listen; the storage guard records
 "rootfolder endpoint unreadable", nothing is changed, and the run exits 1.
 There is deliberately no readiness wait: it would hide a real outage for as
 long as it waited. Logs go to stdout (the journal) and to
-`/var/log/media-manager/reset-error.log`, rotated at 5 x 5 MiB. Lancé
-quotidiennement à 06:00 par `media-manager-reset-error.timer`, livré par le
-package.
+`/var/log/media-manager/reset-error.log`, rotated at 5 x 5 MiB. Lancé toutes
+les heures par `media-manager-reset-error.timer` (latence : `request-latency.md`).
 
 **Missing Content Search** (`stack/update_wanted.py`, same wrapper pattern,
 logic in `stack/maintenance/update_wanted.py`):

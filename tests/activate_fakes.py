@@ -5,7 +5,7 @@ FakeApi dispatches on (method, url) in maintenance_fakes.py, and fails the
 test loudly on any call it was not told to expect. activate.DEPLOY is
 patched to a scratch directory for EVERY case: make test runs as root,
 DEPLOY is hardcoded to the real /opt/nivuus/media-manager, and nothing here
-may ever touch it. For the same reason activate.configure_recycle_bin is
+may ever touch it. For the same reason activate.configure_arr_settings is
 replaced in every case (by a no-op, or the `recycle` spy a case passes): the
 real one creates directories under MEDIA_ROOT and calls Radarr/Sonarr on
 the loopback, which on the reference host are the production ones.
@@ -86,7 +86,7 @@ def phase_runner(activate, repo):
                  mock.patch("sys.stderr", new=captured_stderr), \
                  mock.patch("sys.stdout", new=io.StringIO()), \
                  mock.patch.object(activate, "DEPLOY", deploy), \
-                 mock.patch.object(activate, "configure_recycle_bin",
+                 mock.patch.object(activate, "configure_arr_settings",
                                    new=recycle or (lambda env_text: None)):
                 code = activate.run_phase(root)
             if inspect is not None:
