@@ -47,7 +47,8 @@ def mode(path):
 # The declared list is data: every service that runs as the compose user
 # without handling PUID/PGID itself is in it, with a private mode.
 check("declared list", data_dirs.NON_ROOT_DATA_DIRS,
-      {"maintainerr": 0o750, "recyclarr": 0o750, "lingarr": 0o750})
+      {"maintainerr": 0o750, "recyclarr": 0o750, "lingarr": 0o750,
+       "jellyfin": 0o750, "jellyfin-cache": 0o750})
 
 # The scenarios below test the mechanism on one directory, not the list.
 ONE = {"maintainerr": 0o750}

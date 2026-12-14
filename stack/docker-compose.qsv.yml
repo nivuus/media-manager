@@ -26,3 +26,11 @@ services:
   plex:
     devices:
       - /dev/dri:/dev/dri
+
+  # Profile `jellyfin` (docker-compose.launcher.yml): same iGPU, same GIDs.
+  jellyfin:
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID}"
+      - "${RENDER_GID}"

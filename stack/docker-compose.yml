@@ -12,6 +12,7 @@ name: mediamanager
 include:
   - docker-compose.recyclarr.yml
   - docker-compose.lingarr.yml
+  - docker-compose.launcher.yml
 
 services:
   rdtclient:
@@ -211,7 +212,10 @@ services:
       - TZ=${TZ}
       - PORT=5055
     ports:
-      - 127.0.0.1:5055:5055
+      # Loopback unless SEERR_BIND says otherwise: the installer's Pomerium
+      # route reaches it there, and an unset variable keeps that. A
+      # standalone install sets SEERR_BIND=0.0.0.0 so a TV can reach it.
+      - ${SEERR_BIND:-127.0.0.1}:5055:5055
     volumes:
       - ./overseerr:/app/config
     healthcheck:
@@ -245,7 +249,10 @@ services:
     environment:
       - TZ=${TZ}
     ports:
-      - 6246:6246
+      # All interfaces unless MAINTAINERR_BIND says otherwise (unchanged when
+      # unset: the installer relies on its host firewall). It has no
+      # authentication: a standalone install should restrict it.
+      - ${MAINTAINERR_BIND:+${MAINTAINERR_BIND}:}6246:6246
     # Plex runs with network_mode: host, so a bridge container reaches it only
     # through the host gateway. host-gateway resolves to that address at start,
     # so it survives the compose network being recreated (Maintainerr's Plex

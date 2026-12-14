@@ -57,6 +57,53 @@ echo '{"package":{},"hw":{},"answers":{"media_root":"/media/data","nvenc_node":f
 An existing `.env` is **never overwritten** — missing variables are appended,
 existing values and comments are left alone.
 
+## Install without the Nivuus installer
+
+For a plain Debian or Ubuntu host that already runs Docker Engine with the
+compose v2 plugin. Docker is checked, never installed: if it is missing,
+`install.sh` stops and prints https://docs.docker.com/engine/install/.
+
+```bash
+git clone https://github.com/nivuus/media-manager && cd media-manager
+sudo ./standalone/install.sh --media-root /srv/media --jellyfin
+# options: --transcode-dir, --timezone, --home-assistant, --music-dir,
+#          --apollo-url, --seerr-bind, --no-start   (see --help)
+```
+
+It runs the same `hooks/install.py` the installer runs (stack copied to
+`/opt/nivuus/media-manager`, `.env` rendered at mode 0600 and never
+overwritten, data directories owned by PUID/PGID 1000), then:
+
+- creates the library directories and Seerr's data directory with the right owner;
+- enables the `launcher` profile (Music Assistant, discovery), and `jellyfin`
+  or `home-assistant` if asked, and publishes Seerr on the LAN
+  (`SEERR_BIND=0.0.0.0`; unset it stays on 127.0.0.1, as under the installer);
+- starts Radarr, Sonarr, Prowlarr and Seerr, harvests their API keys
+  (`standalone/standalone.py harvest`, the stand-in for the installer's
+  `activate` phase: Radarr, Sonarr, Prowlarr, Seerr, Tautulli; Bazarr's stays
+  manual), then starts everything.
+
+**Maintainerr has no authentication** (anyone who can reach port 6246 can delete
+media) and `install.sh` publishes it on the LAN so the TV can use it
+(`MAINTAINERR_BIND=0.0.0.0`). Restrict it with a firewall to your LAN, or pass
+`--maintainerr-bind 127.0.0.1`. Seerr has its own login.
+
+`.env.example` documents every variable, for a hand-made install. The hook
+also places the systemd maintenance units; arming them is the installer's
+`activate` phase, so on a standalone host run
+`sudo systemctl enable --now media-manager-reset-error.timer media-manager-update-wanted.timer`.
+Open ports are your firewall's business: Maintainerr and the *arr UIs have no
+authentication. A reverse proxy (Pomerium, Caddy) is optional and out of scope.
+
+## Launcher stack
+
+`stack/docker-compose.launcher.yml` adds what the Nivuus Launcher (Android TV)
+needs: Music Assistant and a discovery service (profile `launcher`), Jellyfin
+(profile `jellyfin`, same libraries as Plex, read-only), Home Assistant
+(profile `home-assistant`). The discovery service announces `_nivuus._tcp` and
+serves `/.well-known/nivuus.json`: see `docs/launcher-discovery.md`, which also
+documents Apollo, the external Windows game-streaming prerequisite.
+
 ## Repository layout
 
 | Path | What it is |
@@ -119,7 +166,7 @@ were retired; installing this release removes them from the host.
 
 | Service | Port(s) | Description |
 |---|---|---|
-| **Seerr** | 5055 | Request portal (localhost only) |
+| **Seerr** | 5055 | Request portal (localhost unless `SEERR_BIND` is set) |
 | **Maintainerr** | 6246 | Rule-based media cleanup, tiered on free disk space (LAN only, no authentication) |
 | **Prowlarr** | 9696 | Indexer manager |
 | **FlareSolverr** | — | Cloudflare bypass for indexers |
@@ -133,6 +180,10 @@ were retired; installing this release removes them from the host.
 | **Tdarr-Node-NVENC** | — | NVIDIA worker, profile `nvenc` |
 | **Plex** | 32400 | Media server (host network) |
 | **Tautulli** | 8181 | Plex monitoring and statistics |
+| **Music Assistant** | 8095, 8097 | Profile `launcher` (host network) |
+| **Discovery** | 8098 | Profile `launcher`, mDNS `_nivuus._tcp` (host network) |
+| **Jellyfin** | 8096 | Profile `jellyfin` |
+| **Home Assistant** | 8123 | Profile `home-assistant` (host network) |
 
 ### Optional services
 

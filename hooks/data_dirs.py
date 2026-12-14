@@ -44,6 +44,9 @@ NON_ROOT_DATA_DIRS = {
     # must be the service user's.
     "recyclarr": 0o750,
     "lingarr": 0o750,
+    # Profile `jellyfin`, runs as the compose `user:`.
+    "jellyfin": 0o750,
+    "jellyfin-cache": 0o750,
 }
 
 

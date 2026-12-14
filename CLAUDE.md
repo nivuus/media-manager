@@ -484,14 +484,17 @@ to its footprintId through `POST /api/v2/client/status-tables` with
 
 ## Security Notes
 
-- Seerr is **localhost-only** (`127.0.0.1:5055`)
+- Seerr is **localhost-only** (`127.0.0.1:5055`) by default under the Nivuus installer; a standalone
+  install (`standalone/install.sh`) sets `SEERR_BIND=0.0.0.0` so a TV can reach it (Seerr has its own login).
 - Lingarr is **localhost-only** (`127.0.0.1:9876`): its onboarding endpoint is
   anonymous and switches authentication off (see `docs/claude/lingarr.md`).
 - Maintainerr is published on every interface (`6246`) so the LAN can use it,
   and has **no authentication** on its UI or API: anyone who can reach the
   port can delete media through it. It relies on the host firewall forwarding
   to Docker only from the `home` and `internal` zones; never open it to the
-  WAN or the guest Wi-Fi.
+  WAN or the guest Wi-Fi. `MAINTAINERR_BIND` restricts the bind (unset = every
+  interface, as above); a standalone install has no such firewall, so it
+  must provide one (install.sh warns).
 - Downloads via AllDebrid (no local P2P exposure)
 - User quotas in Seerr: 10 movies/TV per 7 days
 - API keys are configured via `.env` (not tracked in git)

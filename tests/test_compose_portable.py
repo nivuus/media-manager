@@ -21,7 +21,7 @@ MAIN = STACK / "docker-compose.yml"
 QSV = STACK / "docker-compose.qsv.yml"
 
 # Les trois services qui consomment le rendu materiel Intel.
-QSV_SERVICES = ("tdarr", "tdarr-node", "plex")
+QSV_SERVICES = ("tdarr", "tdarr-node", "plex", "jellyfin")
 
 failures = []
 
@@ -89,7 +89,7 @@ check("profil de SABnzbd",
 # the install hook's business.
 maintainerr = main["services"]["maintainerr"]
 check("maintainerr: port published for the LAN",
-      maintainerr.get("ports"), ["6246:6246"])
+      maintainerr.get("ports"), ["${MAINTAINERR_BIND:+${MAINTAINERR_BIND}:}6246:6246"])
 check("maintainerr: runs as the stack user",
       maintainerr.get("user"), "${PUID}:${PGID}")
 check("maintainerr: not in the QSV overlay",

@@ -1,0 +1,121 @@
+# Services the Nivuus Launcher (Android TV) talks to and the stack lacked:
+# Music Assistant, an optional Jellyfin, an optional Home Assistant, and a
+# small discovery service that tells the TV where everything is.
+# Included by docker-compose.yml. See docs/launcher-discovery.md.
+#
+# Music Assistant and the discovery service sit behind the profile `launcher`,
+# so an existing install (the Nivuus installer) starts nothing new until the
+# operator opts in; install.sh turns it on for a standalone install.
+# Jellyfin and Home Assistant have their own profiles. Apollo/Sunshine is not
+# here: it runs on a Windows VM (docs/launcher-discovery.md, "Apollo").
+services:
+  music-assistant:
+    image: ghcr.io/music-assistant/server:latest
+    profiles:
+      - launcher
+    labels:
+      com.centurylinklabs.watchtower.enable: true
+    restart: unless-stopped
+    # Required by the project: player discovery (AirPlay, Chromecast, DLNA,
+    # Sendspin) does not work on a bridge. Serves 8095 (UI, API) and 8097.
+    network_mode: host
+    environment:
+      - TZ=${TZ}
+      - LOG_LEVEL=info
+    volumes:
+      - ./music-assistant:/data
+      # Read-only, as in the official snippet. Mount network shares on the
+      # host, not inside the container (that would need SYS_ADMIN).
+      - ${MUSIC_DIR:-./music}:/media:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    # Optional second media server, enabled by COMPOSE_PROFILES=jellyfin.
+    profiles:
+      - jellyfin
+    labels:
+      com.centurylinklabs.watchtower.enable: true
+    restart: unless-stopped
+    user: ${PUID}:${PGID}
+    ports:
+      - 8096:8096/tcp
+      # Client auto-discovery.
+      - 7359:7359/udp
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ./jellyfin:/config
+      - ./jellyfin-cache:/cache
+      # The same libraries as Plex, same inner paths, read-only: Jellyfin
+      # never writes into them (no NFO or image saving, turn those off).
+      - ${MOVIES_DIR}:/media/data/Movies:ro
+      - ${TV_DIR}:/media/data/TV Shows:ro
+    healthcheck:
+      test: curl -fs http://localhost:8096/health || exit 1
+      start_period: 30s
+      timeout: 5s
+      interval: 30s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  home-assistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    # For people who do not already run one: COMPOSE_PROFILES=home-assistant.
+    # It takes port 8123 on the host network: do not enable it where another
+    # Home Assistant already listens there.
+    profiles:
+      - home-assistant
+    labels:
+      com.centurylinklabs.watchtower.enable: true
+    restart: unless-stopped
+    # Host network and privileged, as in the official container install:
+    # device discovery and Bluetooth need them.
+    network_mode: host
+    privileged: true
+    stop_grace_period: 60s
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ./homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Publishes _nivuus._tcp over mDNS and serves /.well-known/nivuus.json.
+  # Host network: multicast does not cross a bridge, and it probes the other
+  # services on 127.0.0.1. No secret ever reaches it.
+  discovery:
+    build: ./discovery
+    image: nivuus-discovery:local
+    profiles:
+      - launcher
+    restart: unless-stopped
+    network_mode: host
+    user: ${PUID}:${PGID}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - DISCOVERY_PORT=${DISCOVERY_PORT:-8098}
+      - DISCOVERY_NAME=${DISCOVERY_NAME:-Nivuus}
+      - APOLLO_URL=${APOLLO_URL:-}
+      - DISCOVERY_ADDRESSES=${DISCOVERY_ADDRESSES:-}
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

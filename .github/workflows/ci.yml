@@ -24,5 +24,5 @@ jobs:
       # The standard library covers everything else the test suite and the
       # hooks import; PyYAML, requests and python-dotenv are the only
       # third-party dependencies (see nivuus-package.yaml's apt list).
-      - run: pip install PyYAML requests python-dotenv
+      - run: pip install PyYAML requests python-dotenv jsonschema
       - run: make test
