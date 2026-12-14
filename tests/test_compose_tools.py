@@ -29,12 +29,14 @@ def check(label, got, want):
 
 
 # --- The includes ----------------------------------------------------------
-INCLUDES = ["docker-compose.recyclarr.yml", "docker-compose.lingarr.yml"]
+INCLUDES = ["docker-compose.recyclarr.yml", "docker-compose.lingarr.yml",
+            "docker-compose.launcher.yml"]
 check("included files", MAIN.get("include"), INCLUDES)
 included = {}
 for name in INCLUDES:
     included.update(yaml.safe_load((STACK / name).read_text())["services"])
-check("included services", sorted(included), ["lingarr", "recyclarr"])
+check("included services", sorted(included), ["discovery", "home-assistant", "jellyfin", "lingarr",
+                           "music-assistant", "recyclarr"])
 check("no service declared twice", set(included) & set(MAIN["services"]), set())
 
 texts = "".join((STACK / name).read_text() for name in INCLUDES)
@@ -50,9 +52,14 @@ for var in ("SUBTITLE_TRANSLATION_ENDPOINT", "SUBTITLE_TRANSLATION_MODEL",
 
 every = {**MAIN["services"], **included}
 for name, svc in included.items():
-    check(f"{name}: auto-update label",
-          svc.get("labels", {}).get("com.centurylinklabs.watchtower.enable"), True)
-    check(f"{name}: runs as the stack user", svc.get("user"), "${PUID}:${PGID}")
+    # The discovery image is built locally from stack/discovery: nothing to pull.
+    if name != "discovery":
+        check(f"{name}: auto-update label",
+              svc.get("labels", {}).get("com.centurylinklabs.watchtower.enable"), True)
+    # Music Assistant and Home Assistant run as root by design (host network,
+    # privileged / mounts); the launcher tests cover them.
+    if name not in ("music-assistant", "home-assistant"):
+        check(f"{name}: runs as the stack user", svc.get("user"), "${PUID}:${PGID}")
     for dep in svc.get("depends_on") or []:
         check(f"{name}: depends on a declared service ({dep})", dep in every, True)
 optional = {name for name, svc in every.items() if svc.get("profiles")}

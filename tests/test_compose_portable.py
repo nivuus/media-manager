@@ -21,7 +21,7 @@ MAIN = STACK / "docker-compose.yml"
 QSV = STACK / "docker-compose.qsv.yml"
 
 # Les trois services qui consomment le rendu materiel Intel.
-QSV_SERVICES = ("tdarr", "tdarr-node", "plex")
+QSV_SERVICES = ("tdarr", "tdarr-node", "plex", "jellyfin")
 
 failures = []
 
