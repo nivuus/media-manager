@@ -1,12 +1,13 @@
 [Unit]
-Description=MediaManager — nettoyage horaire des erreurs de telechargement
+Description=MediaManager — nettoyage des erreurs de telechargement (toutes les 15 min)
 
 [Timer]
-# Every hour, not once a day: a download that finished but did not import,
-# or a grab that never started, used to hold a request up until 06:00.
-OnCalendar=*-*-* *:00:00
+# Every 15 minutes: a download that finished but did not import (Radarr's
+# matched-by-ID guard on a "(BD) Title (year)" file name), or a grab that
+# failed, used to hold a request up until the next daily, then hourly, run.
+OnCalendar=*-*-* *:00/15:00
 Persistent=true
-RandomizedDelaySec=5m
+RandomizedDelaySec=1m
 
 [Install]
 WantedBy=timers.target

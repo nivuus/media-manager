@@ -5,7 +5,7 @@ when their "Redownload failed downloads" setting (autoRedownloadFailed) is
 on, which is their default and the reference host's setting: searching here
 as well would query the indexers twice for the same title. So the setting is
 read first, once per instance and run, and this script only searches when it
-is off, for at most REPLACEMENT_SEARCH_BUDGET items per (hourly) run: the
+is off, for at most REPLACEMENT_SEARCH_BUDGET items per run (every 15 min): the
 indexers' daily allowance is shared with update-wanted.
 """
 import logging
