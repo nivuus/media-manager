@@ -95,7 +95,42 @@ in error is already removed after reset-error's 6 h grace (rule 4).
   of every 5, set on 2026-12-14 in `overseerr/settings.json` with Seerr
   stopped (its API refuses writes, see CLAUDE.md). A fresh install keeps
   Seerr's 5-minute default.
+- **Seerr `download-sync`** every 10 s (`*/10 * * * * *`) instead of every
+  minute, same day, same way. The progress bar cannot be fresher than
+  Radarr's queue, which reads RDTClient once a minute
+  (`checkForFinishedDownloadInterval`, minimum 1); Seerr's page itself
+  re-fetches every 15 s (hardcoded). With both jobs on the minute, Seerr
+  often read Radarr just before it updated and showed a minute-old value.
 - **Prowlarr's Internet Archive indexer disabled**, below.
+
+## End-to-end test, 2026-12-14 (Intouchables, 24.2 GB REMUX VFF)
+
+| UTC | Step | Since request |
+|---|---|---|
+| 21:20:37.8 | Seerr request created, auto-approved | 0 s |
+| 21:20:38.9 | Radarr movie added, search started | 1.1 s |
+| 21:20:45.1 | Grabbed (score 200, C411): no delay, French bypass | 7.4 s |
+| 21:20:45.1 | AllDebrid: magnet accepted, already cached | 7.4 s |
+| 21:20:47.3 | Local download started | 9.5 s |
+| 21:24:24.3 | Local download finished (~111 MB/s) | 3 min 47 s |
+| 21:24:24 → 21:31:35 | **Import blocked**, see below | — |
+| 21:31:35.5 | Imported (reset-error run started by hand at 21:29:29) | 10 min 58 s |
+| 21:31:42.0 | In Plex | 11 min 4 s |
+| 21:32:00.9 | Seerr "available" | 11 min 23 s |
+
+Without the blocked import the film was playable at ~3 min 55 s. Radarr
+refused to import it on its own: "Found matching movie via grab history, but
+release was matched to movie by ID. Manual Import required."
+(`CompletedDownloadService.cs`). The guard fires only when Radarr cannot
+parse a movie from the **download's** name, which is the torrent's own file
+name as RDTClient reports it, not the release title: here
+`(BD) Intouchables (2011) {tmdb-77338}.mkv`. The `(BD)` prefix makes Radarr
+parse the title "(BD) Intouchables"; without it the same name parses to the
+right movie (`GET /api/v3/parse`). C411 matches releases by TMDB id, so the
+grab history says "matched by ID" and the guard blocks. Seen on 6 of 315
+movie imports over 120 days, all `(BD)` REMUXes. Such a download waits for
+the next hourly reset-error run, which manual-imports it (120 s
+confirmation included).
 
 ## Not changed, on purpose
 
