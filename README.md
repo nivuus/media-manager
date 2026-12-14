@@ -83,6 +83,11 @@ overwritten, data directories owned by PUID/PGID 1000), then:
   `activate` phase: Radarr, Sonarr, Prowlarr, Seerr, Tautulli; Bazarr's stays
   manual), then starts everything.
 
+**Maintainerr has no authentication** (anyone who can reach port 6246 can delete
+media) and `install.sh` publishes it on the LAN so the TV can use it
+(`MAINTAINERR_BIND=0.0.0.0`). Restrict it with a firewall to your LAN, or pass
+`--maintainerr-bind 127.0.0.1`. Seerr has its own login.
+
 `.env.example` documents every variable, for a hand-made install. The hook
 also places the systemd maintenance units; arming them is the installer's
 `activate` phase, so on a standalone host run

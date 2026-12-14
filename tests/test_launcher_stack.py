@@ -102,6 +102,27 @@ if shutil.which("docker"):
 else:
     print("test_launcher_stack: SKIPPED compose config (docker not installed)")
 
+# --- Maintainerr bind, install.sh warning, harvest after the full up ----------
+if shutil.which("docker"):
+    def maintainerr_ports(bind):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = pathlib.Path(tmp) / "env"
+            text = (REPO / ".env.example").read_text()
+            env.write_text(text.replace("MAINTAINERR_BIND=0.0.0.0", f"MAINTAINERR_BIND={bind}"))
+            proc = compose_config(env)
+            if proc.returncode:
+                return proc.stderr
+            return [(p.get("host_ip"), p["published"]) for p in
+                    json.loads(proc.stdout)["services"]["maintainerr"]["ports"]]
+    check("maintainerr: unset keeps every interface (no host_ip)", maintainerr_ports(""), [(None, "6246")])
+    check("maintainerr: bind from .env", maintainerr_ports("192.168.0.5"), [("192.168.0.5", "6246")])
+check(".env.example sets the LAN for Maintainerr", "MAINTAINERR_BIND=0.0.0.0" in (REPO / ".env.example").read_text(), True)
+install_sh = (REPO / "standalone/install.sh").read_text()
+check("install.sh warns about Maintainerr", "Maintainerr (port 6246) has NO authentication" in install_sh, True)
+check("install.sh harvests Tautulli after the full up",
+      install_sh.index("--require TAUTULLI_API_KEY") > install_sh.rindex("docker compose up -d"), True)
+check("README warns about Maintainerr", "Maintainerr has no authentication" in (REPO / "README.md").read_text(), True)
+
 # --- Discovery document --------------------------------------------------------
 FAKE = {"plex": (True, "1.42.2"), "jellyfin": (True, "10.11.0"),
         "music-assistant": (True, "2.10.16"), "seerr": (False, None)}
@@ -126,6 +147,44 @@ check("ipv6 host keeps its brackets",
       discovery.build_document("[fe80::1]:8098", probe_fn=fake_probe)["services"][0]["url"],
       "http://[fe80::1]:32400")
 check("plex version parsed", discovery._plex_version('<MediaContainer version="1.2.3" x="1"/>'), "1.2.3")
+check("plex version, with the XML declaration",
+      discovery._plex_version('<?xml version="1.0" encoding="UTF-8"?>\n<MediaContainer size="0" machineIdentifier="x" version="1.43.6.1"/>'),
+      "1.43.6.1")
+check("plex version, bad xml", discovery._plex_version("not xml"), None)
+
+# URLs are published without userinfo, query or fragment; non-http is dropped.
+check("url: userinfo stripped", discovery.public_url("https://u:p@192.168.1.50:47990/x?k=1#f"), "https://192.168.1.50:47990/x")
+check("url: plain kept", discovery.public_url("https://192.168.1.50:47990"), "https://192.168.1.50:47990")
+check("url: ipv6 kept", discovery.public_url("http://[fe80::1]:80/"), "http://[fe80::1]:80/")
+check("url: non-http dropped", discovery.public_url("file:///etc/passwd"), "")
+check("url: garbage dropped", discovery.public_url("not a url"), "")
+leaky = discovery.build_document("h", probe_fn=fake_probe, apollo_url="https://admin:secret@192.168.1.50:47990?token=abc")
+check("document leaks nothing from APOLLO_URL", "secret" in json.dumps(leaky) or "token" in json.dumps(leaky), False)
+
+# The cache is per service, not per Host: it cannot grow with client input.
+calls = []
+def counting(kind):
+    calls.append(kind)
+    return (False, None)
+cached = discovery.CachedProbe(counting, ttl=60)
+for i in range(50):
+    discovery.build_document(f"host{i}:8098", probe_fn=cached)
+check("cache: one probe per kind for 50 hosts", len(calls), len(discovery.SERVICES))
+check("cache: bounded entries", len(cached._entries), len(discovery.SERVICES))
+
+# mDNS advertises LAN addresses only.
+from types import SimpleNamespace as NS
+
+
+def adapter(name, *addrs):  # the shape of ifaddr.Adapter, which is not installed here
+    return NS(name=name, nice_name=name, ips=[NS(ip=a, is_IPv4=True) for a in addrs])
+
+
+adapters = [adapter("lo", "127.0.0.1"), adapter("docker0", "172.17.0.1"),
+            adapter("br-1a2b3c", "172.18.0.1"), adapter("veth9", "172.19.0.1"),
+            adapter("enp3s0", "192.168.0.10"), adapter("wlan0", "192.168.0.11", "169.254.1.1")]
+check("lan_addresses: virtual interfaces excluded", discovery.lan_addresses(adapters), ["192.168.0.10", "192.168.0.11"])
+check("lan_addresses: override wins", discovery.lan_addresses(adapters, " 10.0.0.5, 10.0.0.6 "), ["10.0.0.5", "10.0.0.6"])
 check("json version parsed", discovery._json_field("Version")('{"Version": "10.1"}'), "10.1")
 check("jellyfin /System/Info/Public body", discovery.SERVICES["jellyfin"][3]('{"version":"12.4.0","productName":"Jellyfin Server"}'), "12.4.0")
 check("jellyfin body after the wizard", discovery.SERVICES["jellyfin"][3]('{"Version":"12.4.0"}'), "12.4.0")
@@ -214,11 +273,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check("harvest: sonarr not written yet", keys["SONARR_API_KEY"], "")
     env.write_text("RADARR_API_KEY=already\nSONARR_API_KEY=\nOVERSEERR_API_KEY=\n")
     rc = standalone.cmd_harvest(type("A", (), {"env": str(env), "deploy": str(deploy),
-                                               "timeout": 0, "interval": 0}))
+                                               "timeout": 0, "interval": 0, "require": []}))
     check("harvest: incomplete is a failure", rc, 1)
     text = env.read_text()
     check("harvest: existing value kept", "RADARR_API_KEY=already" in text, True)
     check("harvest: empty value filled", "OVERSEERR_API_KEY=seerrkey" in text, True)
+    env.write_text("TAUTULLI_API_KEY=\n")
+    rc = standalone.cmd_harvest(type("A", (), {"env": str(env), "deploy": str(deploy), "timeout": 0,
+                                               "interval": 0, "require": ["TAUTULLI_API_KEY"]}))
+    check("harvest --require: just Tautulli", (rc, "TAUTULLI_API_KEY=tautullikey" in env.read_text()), (0, True))
 
 # --- install.sh -----------------------------------------------------------------
 check("install.sh: syntax", subprocess.run(["bash", "-n", str(REPO / "standalone/install.sh")]).returncode, 0)

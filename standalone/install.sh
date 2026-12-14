@@ -16,6 +16,7 @@ TRANSCODE_DIR=
 TIMEZONE=
 PROFILES=launcher
 SEERR_BIND=0.0.0.0
+MAINTAINERR_BIND=0.0.0.0
 APOLLO_URL=
 MUSIC_DIR=
 NO_START=0
@@ -31,6 +32,7 @@ Usage: install.sh [options]
   --music-dir DIR        music library for Music Assistant (read-only)
   --apollo-url URL       list an external Apollo/Sunshine in the discovery JSON
   --seerr-bind ADDR      address Seerr listens on (default $SEERR_BIND, i.e. the LAN)
+  --maintainerr-bind ADDR address Maintainerr listens on (default $MAINTAINERR_BIND, i.e. the LAN)
   --no-start             install and configure only, do not start the stack
 USAGE
 }
@@ -45,6 +47,7 @@ while [ $# -gt 0 ]; do
     --music-dir) MUSIC_DIR="${2:?}"; shift 2 ;;
     --apollo-url) APOLLO_URL="${2:?}"; shift 2 ;;
     --seerr-bind) SEERR_BIND="${2:?}"; shift 2 ;;
+    --maintainerr-bind) MAINTAINERR_BIND="${2:?}"; shift 2 ;;
     --no-start) NO_START=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -91,7 +94,7 @@ mkdir -p "$DEST/overseerr"
 chown 1000:1000 "$DEST/overseerr"
 
 # --- 3. Launcher settings in the .env (only where still empty) --------------
-set_args=(--set "SEERR_BIND=$SEERR_BIND")
+set_args=(--set "SEERR_BIND=$SEERR_BIND" --set "MAINTAINERR_BIND=$MAINTAINERR_BIND")
 [ -z "$APOLLO_URL" ] || set_args+=(--set "APOLLO_URL=$APOLLO_URL")
 [ -z "$MUSIC_DIR" ] || { mkdir -p "$MUSIC_DIR"; set_args+=(--set "MUSIC_DIR=$MUSIC_DIR"); }
 python3 "$REPO/standalone/standalone.py" configure --env "$DEST/.env" --profiles "$PROFILES" "${set_args[@]}"
@@ -108,4 +111,14 @@ cd "$DEST"
 docker compose up -d radarr sonarr prowlarr seerr
 python3 "$REPO/standalone/standalone.py" harvest --env "$DEST/.env" --deploy "$DEST"
 docker compose up -d
+# Tautulli writes its key once started, so it is harvested after the full up.
+python3 "$REPO/standalone/standalone.py" harvest --env "$DEST/.env" --deploy "$DEST" \
+  --require TAUTULLI_API_KEY --timeout 180 --interval 5
+cat <<WARN
+
+WARNING: Maintainerr (port 6246) has NO authentication: anyone who can reach it
+can delete media. It listens on $MAINTAINERR_BIND. Restrict it with a firewall to
+your LAN (e.g. ufw allow from 192.168.0.0/16 to any port 6246 proto tcp), or
+re-run with --maintainerr-bind 127.0.0.1.
+WARN
 echo "Done. Services: (cd $DEST && docker compose ps) ; discovery: http://$(hostname -I | awk '{print $1}'):8098/.well-known/nivuus.json"

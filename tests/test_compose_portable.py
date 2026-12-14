@@ -89,7 +89,7 @@ check("profil de SABnzbd",
 # the install hook's business.
 maintainerr = main["services"]["maintainerr"]
 check("maintainerr: port published for the LAN",
-      maintainerr.get("ports"), ["6246:6246"])
+      maintainerr.get("ports"), ["${MAINTAINERR_BIND:+${MAINTAINERR_BIND}:}6246:6246"])
 check("maintainerr: runs as the stack user",
       maintainerr.get("user"), "${PUID}:${PGID}")
 check("maintainerr: not in the QSV overlay",

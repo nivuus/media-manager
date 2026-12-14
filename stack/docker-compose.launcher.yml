@@ -113,6 +113,7 @@ services:
       - DISCOVERY_PORT=${DISCOVERY_PORT:-8098}
       - DISCOVERY_NAME=${DISCOVERY_NAME:-Nivuus}
       - APOLLO_URL=${APOLLO_URL:-}
+      - DISCOVERY_ADDRESSES=${DISCOVERY_ADDRESSES:-}
     logging:
       driver: json-file
       options:

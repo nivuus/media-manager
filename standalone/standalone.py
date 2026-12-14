@@ -78,7 +78,7 @@ def cmd_configure(args):
 
 def cmd_harvest(args):
     deadline = time.monotonic() + args.timeout
-    wanted = set(HARVEST) | {"OVERSEERR_API_KEY"}
+    wanted = set(args.require) if args.require else set(HARVEST) | {"OVERSEERR_API_KEY"}
     while True:
         keys = collect_keys(args.deploy)
         text = read_env(args.env)
@@ -109,6 +109,8 @@ def main():
     harv.add_argument("--deploy", required=True)
     harv.add_argument("--timeout", type=int, default=600)
     harv.add_argument("--interval", type=int, default=10)
+    harv.add_argument("--require", action="append", default=[], metavar="VAR",
+                      help="keys to wait for (default: Radarr, Sonarr, Prowlarr, Seerr)")
     harv.set_defaults(func=cmd_harvest)
     args = parser.parse_args()
     return args.func(args)

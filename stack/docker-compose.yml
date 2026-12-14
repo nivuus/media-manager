@@ -249,7 +249,10 @@ services:
     environment:
       - TZ=${TZ}
     ports:
-      - 6246:6246
+      # All interfaces unless MAINTAINERR_BIND says otherwise (unchanged when
+      # unset: the installer relies on its host firewall). It has no
+      # authentication: a standalone install should restrict it.
+      - ${MAINTAINERR_BIND:+${MAINTAINERR_BIND}:}6246:6246
     # Plex runs with network_mode: host, so a bridge container reaches it only
     # through the host gateway. host-gateway resolves to that address at start,
     # so it survives the compose network being recreated (Maintainerr's Plex
