@@ -68,17 +68,18 @@ only writes the fields it manages; verified with a forced
 `ApplicationIndexerSync`). An indexer added later gets it at the next
 activate.
 
-## reset-error every hour
+## reset-error every 15 minutes
 
 Most imports that came more than 6 h after their grab (12 of 16 films, 25 of
 41 episodes) happened at the 06:00 run: finished downloads waiting for
-reset-error's manual import, not slow downloads. The timer is now hourly
+reset-error's manual import, not slow downloads. The timer fired hourly from
+2026-12-14, then every 15 min the same day after the end-to-end test below
 (`systemd/media-manager-reset-error.timer`). The same cadence clears a fake
 the apps cannot recognise as an executable within the hour (seen: a ".zip"
 folder holding an extensionless Windows executable): Sonarr reports "No files
 found are eligible for import" with the download on disk, which
 `queue_policy` rule 1c already blocklists. A failing run now alerts
-(`OnFailure=`) every hour while the cause lasts, instead of once a day.
+(`OnFailure=`) every 15 min while the cause lasts, instead of once a day.
 
 **Rejected: removing grabs stuck at 0 %.** RDTClient reports
 `RdSize × RdProgress` as the bytes done, and `RdProgress` reads 0 on torrents
@@ -129,8 +130,9 @@ parse the title "(BD) Intouchables"; without it the same name parses to the
 right movie (`GET /api/v3/parse`). C411 matches releases by TMDB id, so the
 grab history says "matched by ID" and the guard blocks. Seen on 6 of 315
 movie imports over 120 days, all `(BD)` REMUXes. Such a download waits for
-the next hourly reset-error run, which manual-imports it (120 s
-confirmation included).
+the next reset-error run, every 15 min, which manual-imports it (120 s
+confirmation included): at most ~17 min. The cause is Radarr's parser, which
+does not strip a leading `(BD)`.
 
 ## Not changed, on purpose
 

@@ -23,7 +23,7 @@ DEPLOY = "/opt/nivuus/media-manager"
 
 # job -> (script attendu, heure d'execution)
 JOBS = {
-    "reset-error": ("reset-error.py", "*-*-* *:00:00"),
+    "reset-error": ("reset-error.py", "*-*-* *:00/15:00"),
     "update-wanted": ("update_wanted.py", "*-*-* 07:00:00"),
 }
 

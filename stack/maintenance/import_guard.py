@@ -17,8 +17,9 @@ Two checks, both stateless, made within one run, before any ManualImport:
 
 Neither check limits how many times one download is tried. That bound is
 the age rule (queue_policy.STUCK_MAX_AGE_HOURS): a row still import-pending
-72 h after it was added is removed and blocklisted, so the hourly run tries
-it at most 72 times, each a local ffprobe with no indexer query. The apps keep no record of a ManualImport that imported
+72 h after it was added is removed and blocklisted, so the run, every 15
+minutes, tries it at most 288 times, each a local ffprobe with no indexer
+query. The apps keep no record of a ManualImport that imported
 nothing (no history event, and the command list is in memory and short), so
 counting attempts would need a state file, which these scripts avoid.
 """

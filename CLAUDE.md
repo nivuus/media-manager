@@ -142,7 +142,7 @@ boot can reach Radarr/Sonarr before they listen; the storage guard records
 There is deliberately no readiness wait: it would hide a real outage for as
 long as it waited. Logs go to stdout (the journal) and to
 `/var/log/media-manager/reset-error.log`, rotated at 5 x 5 MiB. Lancé toutes
-les heures par `media-manager-reset-error.timer` (latence : `request-latency.md`).
+les 15 min par `media-manager-reset-error.timer` (latence : `request-latency.md`).
 
 **Missing Content Search** (`stack/update_wanted.py`, same wrapper pattern,
 logic in `stack/maintenance/update_wanted.py`):
