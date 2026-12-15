@@ -71,6 +71,22 @@ MERGE_SUBS = {
     "outputFileBecomesWorkingFile": True,
 }
 
+# Audio language policy (docs/claude/tdarr.md): household languages kept on
+# every file, plus the original language Radarr/Sonarr record for the work.
+# flagAccessoryAudio runs first so that an unflagged audio description is never
+# taken for the main mix of its language.
+LANGUAGES = {"keepLanguages": "fre", "variantTitles": "\\bVFQ\\b|qu[ée]bec|canad"}
+
+
+def audio_policy(prefix, label, x, y):
+    """Adds the flag + languages pair; returns (first id, last id)."""
+    add(node(f"{prefix}FLAG", f"Flag Accessory Audio {label}", "flagAccessoryAudio", repo="Local", x=x, y=y))
+    add(node(f"{prefix}LANG", f"Keep Audio Languages {label}", "keepAudioLanguages", repo="Local",
+             inputs=LANGUAGES, x=x, y=y + 10))
+    link(f"{prefix}FLAG", 1, f"{prefix}LANG", f"{prefix}e_lang")
+    return f"{prefix}FLAG", f"{prefix}LANG"
+
+
 def encode_chain(p, color, x0):
     """Construit une chaîne NVENC|QSV + fallback CPU. Retourne l'id du nœud d'entrée.
 
@@ -140,7 +156,9 @@ def encode_chain(p, color, x0):
         link(f"{p}_NRES", h, f"{p}_N{key}", f"{p}_nr{h}")
     for key in ("SD", "720", "1080", "4K"):
         link(f"{p}_N{key}", 1, f"{p}_NENC", f"{p}_nq{key}")
-    link(f"{p}_NENC", 1, f"{p}_NARGS", f"{p}_n4"); link(f"{p}_NARGS", 1, f"{p}_NSTEREO", f"{p}_n5")
+    nflag, nlang = audio_policy(f"{p}_N", f"NVENC {p}", x0 - 300, 870)
+    link(f"{p}_NENC", 1, f"{p}_NARGS", f"{p}_n4"); link(f"{p}_NARGS", 1, nflag, f"{p}_n5")
+    link(nlang, 1, f"{p}_NSTEREO", f"{p}_n5l")
     link(f"{p}_NSTEREO", 1, f"{p}_NSTATS", f"{p}_n5a"); link(f"{p}_NSTEREO", 2, f"{p}_NSTATS", f"{p}_n5b")
     link(f"{p}_NSTATS", 1, f"{p}_NEXEC", f"{p}_n5c")
     link(f"{p}_NEXEC", 1, "V6_SUBS", f"{p}_n6"); link(f"{p}_NEXEC", "err1", f"{p}_CSTART", f"{p}_nerr")
@@ -149,7 +167,9 @@ def encode_chain(p, color, x0):
         link(f"{p}_RES", h, f"{p}_{key}", f"{p}_er{h}")
     for key in ("SD", "720", "1080", "4K"):
         link(f"{p}_{key}", 1, f"{p}_ENC", f"{p}_eq{key}")
-    link(f"{p}_ENC", 1, f"{p}_ARGS", f"{p}_e4"); link(f"{p}_ARGS", 1, f"{p}_STEREO", f"{p}_e5")
+    qflag, qlang = audio_policy(f"{p}_Q", f"QSV {p}", x0, 870)
+    link(f"{p}_ENC", 1, f"{p}_ARGS", f"{p}_e4"); link(f"{p}_ARGS", 1, qflag, f"{p}_e5")
+    link(qlang, 1, f"{p}_STEREO", f"{p}_e5l")
     link(f"{p}_STEREO", 1, f"{p}_STATS", f"{p}_e5a"); link(f"{p}_STEREO", 2, f"{p}_STATS", f"{p}_e5b")
     link(f"{p}_STATS", 1, f"{p}_EXEC", f"{p}_e5c")
     link(f"{p}_EXEC", 1, "V6_SUBS", f"{p}_e6"); link(f"{p}_EXEC", "err1", f"{p}_CSTART", f"{p}_eerr")
@@ -157,7 +177,9 @@ def encode_chain(p, color, x0):
     link(f"{p}_CSTART", 1, f"{p}_CMKV", f"{p}_c1"); link(f"{p}_CMKV", 1, f"{p}_CRM", f"{p}_c2")
     link(f"{p}_CRM", 1, f"{p}_CKEEPV", f"{p}_c3"); link(f"{p}_CKEEPV", 1, f"{p}_CVTT", f"{p}_c3k")
     link(f"{p}_CVTT", 1, f"{p}_CENC", f"{p}_c3v")
-    link(f"{p}_CENC", 1, f"{p}_CARGS", f"{p}_c4"); link(f"{p}_CARGS", 1, f"{p}_CSTEREO", f"{p}_c5")
+    cflag, clang = audio_policy(f"{p}_C", f"CPU {p}", x0 + 300, 1170)
+    link(f"{p}_CENC", 1, f"{p}_CARGS", f"{p}_c4"); link(f"{p}_CARGS", 1, cflag, f"{p}_c5")
+    link(clang, 1, f"{p}_CSTEREO", f"{p}_c5l")
     link(f"{p}_CSTEREO", 1, f"{p}_CSTATS", f"{p}_c5a"); link(f"{p}_CSTEREO", 2, f"{p}_CSTATS", f"{p}_c5b")
     link(f"{p}_CSTATS", 1, f"{p}_CEXEC", f"{p}_c5c")
     # A CPU failure after a GPU failure is an error, not a reason to keep the
@@ -269,7 +291,8 @@ link("V6_VBR4K", 1, "C_START", "e_vb4a"); link("V6_VBR4K", 2, "V6_HDR", "e_vb4b"
 # compat path: output 1 = something to change (audio, default track, a dropped
 # video stream), output 2 = nothing to do
 link("C_START", 1, "C_KEEPV", "e_cs"); link("C_KEEPV", 1, "C_VTT", "e_ck")
-link("C_VTT", 1, "C_STEREO", "e_cv")
+cflag, clang = audio_policy("C_", "", 900, 600)
+link("C_VTT", 1, cflag, "e_cv"); link(clang, 1, "C_STEREO", "e_cvl")
 link("C_STEREO", 1, "C_STATS", "e_cst1"); link("C_STEREO", 2, "V6_COMPAT", "e_cst2")
 link("C_STATS", 1, "C_EXEC", "e_cstat")
 link("C_EXEC", 1, "V6_SUBS", "e_cex")

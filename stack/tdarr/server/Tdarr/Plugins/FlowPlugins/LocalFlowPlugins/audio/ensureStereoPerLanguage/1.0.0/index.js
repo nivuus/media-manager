@@ -211,6 +211,10 @@ const plugin = (args) => {
     .forEach((s) => {
       const want = target ? target.index === s.index : flag(s, 'default');
       if (flag(s, 'default') === want) return;
+      // A plugin before this one (keepAudioLanguages) may already have set
+      // the disposition: replace it, so that ffmpeg is given one value.
+      const at = s.outputArgs.indexOf('-disposition:{outputIndex}');
+      if (at !== -1) s.outputArgs.splice(at, 2);
       s.outputArgs.push('-disposition:{outputIndex}', want ? '+default' : '-default');
       changed = true;
     });
