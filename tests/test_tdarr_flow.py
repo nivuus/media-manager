@@ -10,6 +10,8 @@ committed flow and checks the properties the flow is built on:
     subtitle tracks ffmpeg cannot read (it would fail on them), dropping
     secondary video streams, and clearing the statistics tags re-encoded
     streams would inherit;
+  - every path to the audio stereo step first applies the audio language
+    policy, accessory tracks flagged before languages are chosen;
   - no file is re-encoded on its overall bitrate alone: above the overall
     threshold, the video stream itself is measured;
   - every path from an ffmpeg execution to Replace Original File goes through
@@ -85,6 +87,18 @@ for start in [nid for nid, p in plugin.items() if p == "ffmpegCommandStart"]:
             for step in ("setAsideUnreadableSubtitles", "keepPrimaryVideo", "clearStaleStatisticsTags"):
                 check(f"{' -> '.join(path)} runs {step}",
                       any(plugin[nid] == step for nid in path), True)
+
+# The audio language policy runs before the stereo step on every path, and the
+# accessory flags are set before the languages are chosen: keepAudioLanguages
+# would otherwise take an unflagged audio description for the main mix.
+for start in [nid for nid, p in plugin.items() if p == "ffmpegCommandStart"]:
+    for path in paths(succ, start, lambda nid: plugin[nid] == "ensureStereoPerLanguage"):
+        if plugin[path[-1]] != "ensureStereoPerLanguage":
+            continue
+        steps = [plugin[nid] for nid in path if plugin[nid] in ("flagAccessoryAudio", "keepAudioLanguages")]
+        check(f"{' -> '.join(path)} applies the language policy", steps, ["flagAccessoryAudio", "keepAudioLanguages"])
+langs = [n for n in nodes.values() if n["pluginName"] == "keepAudioLanguages"]
+check("every language step keeps the same languages", {n["inputsDB"]["keepLanguages"] for n in langs}, {"fre"})
 
 # The overall bitrate counts every audio track: above it, only the measured
 # video stream may send a file to the encoder.

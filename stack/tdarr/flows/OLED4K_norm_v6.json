@@ -966,6 +966,93 @@
    "inputsDB": {}
   },
   {
+   "name": "Flag Accessory Audio NVENC H",
+   "sourceRepo": "Local",
+   "pluginName": "flagAccessoryAudio",
+   "version": "1.0.0",
+   "id": "H_NFLAG",
+   "position": {
+    "x": 400,
+    "y": 870
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
+   "name": "Keep Audio Languages NVENC H",
+   "sourceRepo": "Local",
+   "pluginName": "keepAudioLanguages",
+   "version": "1.0.0",
+   "id": "H_NLANG",
+   "position": {
+    "x": 400,
+    "y": 880
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "keepLanguages": "fre",
+    "variantTitles": "\\bVFQ\\b|qu[\u00e9e]bec|canad"
+   }
+  },
+  {
+   "name": "Flag Accessory Audio QSV H",
+   "sourceRepo": "Local",
+   "pluginName": "flagAccessoryAudio",
+   "version": "1.0.0",
+   "id": "H_QFLAG",
+   "position": {
+    "x": 700,
+    "y": 870
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
+   "name": "Keep Audio Languages QSV H",
+   "sourceRepo": "Local",
+   "pluginName": "keepAudioLanguages",
+   "version": "1.0.0",
+   "id": "H_QLANG",
+   "position": {
+    "x": 700,
+    "y": 880
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "keepLanguages": "fre",
+    "variantTitles": "\\bVFQ\\b|qu[\u00e9e]bec|canad"
+   }
+  },
+  {
+   "name": "Flag Accessory Audio CPU H",
+   "sourceRepo": "Local",
+   "pluginName": "flagAccessoryAudio",
+   "version": "1.0.0",
+   "id": "H_CFLAG",
+   "position": {
+    "x": 1000,
+    "y": 1170
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
+   "name": "Keep Audio Languages CPU H",
+   "sourceRepo": "Local",
+   "pluginName": "keepAudioLanguages",
+   "version": "1.0.0",
+   "id": "H_CLANG",
+   "position": {
+    "x": 1000,
+    "y": 1180
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "keepLanguages": "fre",
+    "variantTitles": "\\bVFQ\\b|qu[\u00e9e]bec|canad"
+   }
+  },
+  {
    "name": "Begin S",
    "sourceRepo": "Community",
    "pluginName": "ffmpegCommandStart",
@@ -1516,6 +1603,122 @@
    },
    "fpEnabled": true,
    "inputsDB": {}
+  },
+  {
+   "name": "Flag Accessory Audio NVENC S",
+   "sourceRepo": "Local",
+   "pluginName": "flagAccessoryAudio",
+   "version": "1.0.0",
+   "id": "S_NFLAG",
+   "position": {
+    "x": 1300,
+    "y": 870
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
+   "name": "Keep Audio Languages NVENC S",
+   "sourceRepo": "Local",
+   "pluginName": "keepAudioLanguages",
+   "version": "1.0.0",
+   "id": "S_NLANG",
+   "position": {
+    "x": 1300,
+    "y": 880
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "keepLanguages": "fre",
+    "variantTitles": "\\bVFQ\\b|qu[\u00e9e]bec|canad"
+   }
+  },
+  {
+   "name": "Flag Accessory Audio QSV S",
+   "sourceRepo": "Local",
+   "pluginName": "flagAccessoryAudio",
+   "version": "1.0.0",
+   "id": "S_QFLAG",
+   "position": {
+    "x": 1600,
+    "y": 870
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
+   "name": "Keep Audio Languages QSV S",
+   "sourceRepo": "Local",
+   "pluginName": "keepAudioLanguages",
+   "version": "1.0.0",
+   "id": "S_QLANG",
+   "position": {
+    "x": 1600,
+    "y": 880
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "keepLanguages": "fre",
+    "variantTitles": "\\bVFQ\\b|qu[\u00e9e]bec|canad"
+   }
+  },
+  {
+   "name": "Flag Accessory Audio CPU S",
+   "sourceRepo": "Local",
+   "pluginName": "flagAccessoryAudio",
+   "version": "1.0.0",
+   "id": "S_CFLAG",
+   "position": {
+    "x": 1900,
+    "y": 1170
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
+   "name": "Keep Audio Languages CPU S",
+   "sourceRepo": "Local",
+   "pluginName": "keepAudioLanguages",
+   "version": "1.0.0",
+   "id": "S_CLANG",
+   "position": {
+    "x": 1900,
+    "y": 1180
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "keepLanguages": "fre",
+    "variantTitles": "\\bVFQ\\b|qu[\u00e9e]bec|canad"
+   }
+  },
+  {
+   "name": "Flag Accessory Audio ",
+   "sourceRepo": "Local",
+   "pluginName": "flagAccessoryAudio",
+   "version": "1.0.0",
+   "id": "C_FLAG",
+   "position": {
+    "x": 900,
+    "y": 600
+   },
+   "fpEnabled": true,
+   "inputsDB": {}
+  },
+  {
+   "name": "Keep Audio Languages ",
+   "sourceRepo": "Local",
+   "pluginName": "keepAudioLanguages",
+   "version": "1.0.0",
+   "id": "C_LANG",
+   "position": {
+    "x": 900,
+    "y": 610
+   },
+   "fpEnabled": true,
+   "inputsDB": {
+    "keepLanguages": "fre",
+    "variantTitles": "\\bVFQ\\b|qu[\u00e9e]bec|canad"
+   }
   }
  ],
  "flowEdges": [
@@ -1680,6 +1883,14 @@
    "animated": true
   },
   {
+   "source": "H_NFLAG",
+   "sourceHandle": "1",
+   "target": "H_NLANG",
+   "id": "H_Ne_lang",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
    "source": "H_NENC",
    "sourceHandle": "1",
    "target": "H_NARGS",
@@ -1690,8 +1901,16 @@
   {
    "source": "H_NARGS",
    "sourceHandle": "1",
-   "target": "H_NSTEREO",
+   "target": "H_NFLAG",
    "id": "H_n5",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "H_NLANG",
+   "sourceHandle": "1",
+   "target": "H_NSTEREO",
+   "id": "H_n5l",
    "type": "smoothstep",
    "animated": true
   },
@@ -1840,6 +2059,14 @@
    "animated": true
   },
   {
+   "source": "H_QFLAG",
+   "sourceHandle": "1",
+   "target": "H_QLANG",
+   "id": "H_Qe_lang",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
    "source": "H_ENC",
    "sourceHandle": "1",
    "target": "H_ARGS",
@@ -1850,8 +2077,16 @@
   {
    "source": "H_ARGS",
    "sourceHandle": "1",
-   "target": "H_STEREO",
+   "target": "H_QFLAG",
    "id": "H_e5",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "H_QLANG",
+   "sourceHandle": "1",
+   "target": "H_STEREO",
+   "id": "H_e5l",
    "type": "smoothstep",
    "animated": true
   },
@@ -1936,6 +2171,14 @@
    "animated": true
   },
   {
+   "source": "H_CFLAG",
+   "sourceHandle": "1",
+   "target": "H_CLANG",
+   "id": "H_Ce_lang",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
    "source": "H_CENC",
    "sourceHandle": "1",
    "target": "H_CARGS",
@@ -1946,8 +2189,16 @@
   {
    "source": "H_CARGS",
    "sourceHandle": "1",
-   "target": "H_CSTEREO",
+   "target": "H_CFLAG",
    "id": "H_c5",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "H_CLANG",
+   "sourceHandle": "1",
+   "target": "H_CSTEREO",
+   "id": "H_c5l",
    "type": "smoothstep",
    "animated": true
   },
@@ -2144,6 +2395,14 @@
    "animated": true
   },
   {
+   "source": "S_NFLAG",
+   "sourceHandle": "1",
+   "target": "S_NLANG",
+   "id": "S_Ne_lang",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
    "source": "S_NENC",
    "sourceHandle": "1",
    "target": "S_NARGS",
@@ -2154,8 +2413,16 @@
   {
    "source": "S_NARGS",
    "sourceHandle": "1",
-   "target": "S_NSTEREO",
+   "target": "S_NFLAG",
    "id": "S_n5",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "S_NLANG",
+   "sourceHandle": "1",
+   "target": "S_NSTEREO",
+   "id": "S_n5l",
    "type": "smoothstep",
    "animated": true
   },
@@ -2304,6 +2571,14 @@
    "animated": true
   },
   {
+   "source": "S_QFLAG",
+   "sourceHandle": "1",
+   "target": "S_QLANG",
+   "id": "S_Qe_lang",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
    "source": "S_ENC",
    "sourceHandle": "1",
    "target": "S_ARGS",
@@ -2314,8 +2589,16 @@
   {
    "source": "S_ARGS",
    "sourceHandle": "1",
-   "target": "S_STEREO",
+   "target": "S_QFLAG",
    "id": "S_e5",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "S_QLANG",
+   "sourceHandle": "1",
+   "target": "S_STEREO",
+   "id": "S_e5l",
    "type": "smoothstep",
    "animated": true
   },
@@ -2400,6 +2683,14 @@
    "animated": true
   },
   {
+   "source": "S_CFLAG",
+   "sourceHandle": "1",
+   "target": "S_CLANG",
+   "id": "S_Ce_lang",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
    "source": "S_CENC",
    "sourceHandle": "1",
    "target": "S_CARGS",
@@ -2410,8 +2701,16 @@
   {
    "source": "S_CARGS",
    "sourceHandle": "1",
-   "target": "S_CSTEREO",
+   "target": "S_CFLAG",
    "id": "S_c5",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "S_CLANG",
+   "sourceHandle": "1",
+   "target": "S_CSTEREO",
+   "id": "S_c5l",
    "type": "smoothstep",
    "animated": true
   },
@@ -2672,10 +2971,26 @@
    "animated": true
   },
   {
+   "source": "C_FLAG",
+   "sourceHandle": "1",
+   "target": "C_LANG",
+   "id": "C_e_lang",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
    "source": "C_VTT",
    "sourceHandle": "1",
-   "target": "C_STEREO",
+   "target": "C_FLAG",
    "id": "e_cv",
+   "type": "smoothstep",
+   "animated": true
+  },
+  {
+   "source": "C_LANG",
+   "sourceHandle": "1",
+   "target": "C_STEREO",
+   "id": "e_cvl",
    "type": "smoothstep",
    "animated": true
   },

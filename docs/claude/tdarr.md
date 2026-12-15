@@ -28,7 +28,8 @@ Compatibility first, size second:
   of the first default track; a file with no default at all gets one on its
   primary track). Decided by the Local plugin `ensureStereoPerLanguage`,
   which groups tracks by their language tag whatever it is; commentary and
-  audio description are recognised by disposition flags, never by title.
+  audio description are recognised by disposition flags (set from the title
+  by `flagAccessoryAudio` when a release left them out).
   A language counts as covered without our track only when its *primary*
   track (its default, else its first) already is AAC stereo: any stereo AAC
   of the language used to do, so a secondary stereo AAC track (an unflagged
@@ -44,9 +45,32 @@ Compatibility first, size second:
   `/var/lib/nivuus/backups/media-manager-default-audio-repair-2026-12-10.json`).
   The tests now check that a second run on the plugin's own output changes
   nothing.
+- **Audio languages** — before the stereo step, every path keeps only the
+  household languages (`keepLanguages`, `fre`) and the work's original
+  language, read from Radarr (`movie.originalLanguage`, matched by the movie
+  folder) or Sonarr (`series.originalLanguage`, by the series folder): an
+  English film keeps French and English, a French film loses its English dub,
+  an anime keeps Japanese and French. Within a kept language only the best
+  main track stays (lossless/DTS-HD MA, then DTS/FLAC, E-AC3, AC3, AAC; then
+  channels), and a Quebec dub (`variantTitles`) goes when a France dub exists.
+  Commentary and audio description of a kept language always stay; our own
+  AAC stereo tracks are never counted as duplicates. Nothing is removed when
+  the work is unknown to Radarr/Sonarr or when no track carries its original
+  language (970 of 7,319 files in December 2026, mostly untagged or mis-tagged
+  tracks: Doctor Who tagged German). Languages are compared through the ICU
+  names Node ships (`Intl.DisplayNames`), so `fre`, `fra`, `fr` and `fr-CA`
+  all read French. An unreachable or unconfigured Radarr/Sonarr fails the job:
+  the nodes need `RADARR_URL`/`RADARR_API_KEY`/`SONARR_URL`/`SONARR_API_KEY`
+  (compose). `flagAccessoryAudio` runs first and flags, from their title,
+  audio description and commentary tracks that carry no disposition flag:
+  682 of 992 audio-description tracks had none, and the "best main track"
+  rule would have kept one instead of the film mix. It only ever adds a flag,
+  in memory. Decided 2026-12-15 (owner): ~0.5 TB of duplicate/Quebec tracks
+  and ~0.2 TB of other languages; the AAC stereo track stays at 256k.
 - **Kept file** — on the compatibility path the file goes through
   `Begin Command → keepPrimaryVideo → setAsideUnreadableSubtitles →
-  ensureStereoPerLanguage → clearStaleStatisticsTags → Execute`: a copy of
+  flagAccessoryAudio → keepAudioLanguages → ensureStereoPerLanguage →
+  clearStaleStatisticsTags → Execute`: a copy of
   every stream
   plus the audio fix, or nothing at all when the file is already right
   (`Already Compatible`). On the encode path the audio fix rides in the same

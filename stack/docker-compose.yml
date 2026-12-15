@@ -361,6 +361,12 @@ services:
       - serverIP=tdarr
       - serverPort=8266
       - nodeName=MyInternalNode
+      # keepAudioLanguages reads each work's original language from Radarr and
+      # Sonarr (docs/claude/tdarr.md); the plugins run in the node process.
+      - RADARR_URL=http://radarr:7878
+      - RADARR_API_KEY=${RADARR_API_KEY}
+      - SONARR_URL=http://sonarr:8989
+      - SONARR_API_KEY=${SONARR_API_KEY}
       - inContainer=true
       - NODE_OPTIONS=--max-old-space-size=4096
     networks:
@@ -417,6 +423,12 @@ services:
       - serverIP=tdarr
       - serverPort=8266
       - nodeName=NvencNode
+      # keepAudioLanguages reads each work's original language from Radarr and
+      # Sonarr (docs/claude/tdarr.md); the plugins run in the node process.
+      - RADARR_URL=http://radarr:7878
+      - RADARR_API_KEY=${RADARR_API_KEY}
+      - SONARR_URL=http://sonarr:8989
+      - SONARR_API_KEY=${SONARR_API_KEY}
       - inContainer=true
       - NVIDIA_DRIVER_CAPABILITIES=all
       - NODE_OPTIONS=--max-old-space-size=4096
