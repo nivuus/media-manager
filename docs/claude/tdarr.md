@@ -208,6 +208,11 @@ python3 requeue_outdated.py --match "Some Title" --apply   # canary, one path at
 python3 requeue_outdated.py --apply                        # the rest
 ```
 
+Order matters when the flow needs something new from the nodes' environment
+(`keepAudioLanguages` needs the Radarr/Sonarr URL and keys and fails the job
+without them): recreate both nodes first, then `deploy_tdarr.py --apply`. A
+node left on its old environment fails every job the new flow gives it.
+
 Retiring a plugin and replacing the flow are not atomic: the install hook
 removes the old plugin, the nodes receive the new bundle, and until
 `deploy_tdarr.py --apply` runs the old flow still names the old plugin. A job

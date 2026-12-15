@@ -92,6 +92,10 @@ test('when the default track goes, the household language takes the default', ()
     audio(3, 'fre', 'ac3', 6)], 'English');
   assert.deepEqual(p.remove, [1]);
   assert.equal(p.makeDefault, 3);
+  const sameLanguage = plan([video(0), audio(1, 'eng', 'ac3', 6, { disposition: { default: 1 } }), audio(2, 'eng', 'truehd', 8),
+    audio(3, 'fre', 'ac3', 6)], 'English');
+  assert.deepEqual(sameLanguage.remove, [1]);
+  assert.equal(sameLanguage.makeDefault, 2, 'a dropped duplicate leaves the default in its own language');
   const kept = plan([video(0), audio(1, 'fre', 'ac3', 6, { disposition: { default: 1 } }), audio(2, 'ger', 'ac3', 6)], 'German');
   assert.equal(kept.makeDefault, null, 'a default that stays is not moved');
 });
@@ -197,6 +201,33 @@ test('a file whose only change is a dropped language still goes to Execute, not 
     flagger.plugin(args);
     await languages.plugin(args);
     assert.equal(stereo.plugin(args).outputNumber, 1);
+  } finally {
+    process.env = saved.env;
+    globalThis.fetch = saved.fetch;
+  }
+});
+
+test('a default moved by keepAudioLanguages and then by the stereo step reaches ffmpeg as one value per stream', async () => {
+  const saved = { env: { ...process.env }, fetch: globalThis.fetch };
+  Object.assign(process.env, ENV);
+  globalThis.fetch = fakeFetch({ radarr: RADARR, sonarr: SONARR });
+  try {
+    // Midnight Mass shape: a French AAC stereo source is default, the E-AC3 French mix is better.
+    const { command } = run({ plugin: () => null }, [video(0),
+      named(1, 'fre', 'aac', 2, 'French', { disposition: { default: 1 } }), audio(2, 'eng', 'aac', 2, { tags: { title: 'AAC 2.0 (normalized)' } }),
+      named(3, 'fre', 'eac3', 6, 'French'), named(4, 'eng', 'eac3', 6, 'English')]);
+    const args = { inputs: {}, inputFileObj: { _id: FILE }, jobLog: () => {}, variables: { ffmpegCommand: command } };
+    flagger.plugin(args);
+    await languages.plugin(args);
+    assert.ok(command.streams.find((s) => s.index === 1).removed);
+    stereo.plugin(args);
+    const kept = audioOut(command.streams);
+    for (const s of kept) {
+      assert.ok(s.outputArgs.filter((a) => a === '-disposition:{outputIndex}').length <= 1, `stream ${s.index}: one disposition`);
+    }
+    const defaults = kept.filter(isDefaultAfter);
+    assert.equal(defaults.length, 1);
+    assert.equal(defaults[0].tags.language, 'fre', 'the default stays French');
   } finally {
     process.env = saved.env;
     globalThis.fetch = saved.fetch;

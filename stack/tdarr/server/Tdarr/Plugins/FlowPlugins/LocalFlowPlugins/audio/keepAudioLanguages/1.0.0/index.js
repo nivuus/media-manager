@@ -116,13 +116,17 @@ const planAudioLanguages = (streams, originalLanguage, keepLanguages, variantRe)
   });
   const removed = new Set(remove.map((s) => s.index));
   const left = audio.filter((s) => !removed.has(s.index));
-  // A default track that goes leaves none: the household language's main
-  // track takes it, else the original's, so that ensureStereoPerLanguage still
-  // sees the intended primary language.
+  // A default track that goes leaves none, and ensureStereoPerLanguage reads
+  // the primary language from the default: the best main track left in the
+  // removed default's own language takes it, so a dropped duplicate never
+  // changes the file's language (the 326 files of 2026-12-10). Only when that
+  // language goes too does the household language, else the original, take it.
   let makeDefault = null;
-  if (remove.some((s) => flag(s, 'default')) && !left.some((s) => flag(s, 'default'))) {
+  const lostDefault = remove.find((s) => flag(s, 'default'));
+  if (lostDefault && !left.some((s) => flag(s, 'default'))) {
     const main = (lang) => left.filter((s) => nameOf(s) === lang && !isAccessory(s)).sort(better)[0];
-    const target = kept.map(main).find(Boolean);
+    const order = [nameOf(lostDefault), ...kept].filter((lang) => lang && kept.includes(lang));
+    const target = order.map(main).find(Boolean);
     makeDefault = target ? target.index : null;
   }
   return { remove: remove.map((s) => s.index), makeDefault, skipped: null };
