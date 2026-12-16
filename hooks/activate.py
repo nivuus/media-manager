@@ -53,6 +53,12 @@ docker command does not exist at all.
    disk is a runtime path, outside the --root install writes under, and the
    settings need the services up.
 
+2c. RESTART RECYCLARR WHEN ITS CONFIGURATION CHANGED (hooks/recyclarr_reload.py).
+   Recyclarr 9 syncs with the configuration its server loaded, so a new
+   recyclarr.yml laid by an update was ignored until a manual restart. Only a
+   running container is restarted, and only when the shipped files differ from
+   the ones it was last restarted with.
+
 3. ARMER LES TIMERS. Par SYMLINK, jamais par `systemctl enable` : systemctl
    echoue silencieusement en environnement contraint — une sous-commande de
    consultation n'affiche simplement rien — donc un enable qui « a rendu » ne
@@ -68,6 +74,7 @@ que le package est active. Ils sont donc demarres ici aussi, en tolerant
 l'echec, puisque les liens garantissent le boot suivant de toute facon.
 """
 import argparse
+import functools
 import json
 import os
 import subprocess
@@ -80,6 +87,7 @@ import delay_profile
 import fail_downloads
 import lingarr_setup
 import recycle_bin
+import recyclarr_reload
 from atomic_env import write_env
 from install import env_identity
 
@@ -349,11 +357,15 @@ def run_phase(root):
             emit({"event": "progress", "pct": 75,
                   "msg": "Demarrage de " + ", ".join(later)})
             compose_up(later)
+        running = functools.partial(compose_services, "ps", "--status", "running", "--services")
+        for msg in recyclarr_reload.apply(DEPLOY, compose, declared, todo, running):
+            emit({"event": "progress", "pct": 78, "msg": msg})
         if LINGARR in declared:
             for msg in lingarr_setup.configure():
                 emit({"event": "progress", "pct": 80, "msg": msg})
         configure_arr_settings(filled)
     except (ActivationError, lingarr_setup.LingarrSetupError,
+            recyclarr_reload.RecyclarrReloadError,
             arr_config.ArrConfigError, ValueError, OSError) as exc:
         print(f"media-manager activate: {exc}", file=sys.stderr)
         return 1
