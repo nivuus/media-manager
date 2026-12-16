@@ -76,7 +76,9 @@ exports.languageName = languageName;
 // carry the base language.
 const baseName = (name) => (name ? String(name).replace(/\s*\(.*\)\s*$/, '') : null);
 
-// Lossless and object-based mixes first, then lossy by family; channels break ties.
+// The main mix is the one with the most channels; the codec only decides
+// between mixes of the same width. Ranked codec first, a lossless 2.0 downmix
+// (John Carter: FLAC 2.0 "Source: DTS-HD HR 7.1") beat the 7.1 it came from.
 const codecRank = (s) => {
   const codec = s.codec_name;
   const profile = String(s.profile || '');
@@ -84,8 +86,8 @@ const codecRank = (s) => {
   if (codec === 'dts') return /MA|HRA|HD/.test(profile) ? 6 : 5;
   return { eac3: 4, ac3: 3, aac: 2, opus: 2, vorbis: 2, mp3: 1, mp2: 1 }[codec] || 0;
 };
-const better = (a, b) => (codecRank(b) - codecRank(a))
-  || (Number(b.channels) - Number(a.channels))
+const better = (a, b) => (Number(b.channels) - Number(a.channels))
+  || (codecRank(b) - codecRank(a))
   || (Number(b.bit_rate || 0) - Number(a.bit_rate || 0))
   || (Number(flag(b, 'default')) - Number(flag(a, 'default')))
   || (a.order - b.order);

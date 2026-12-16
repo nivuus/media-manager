@@ -51,8 +51,9 @@ Compatibility first, size second:
   folder) or Sonarr (`series.originalLanguage`, by the series folder): an
   English film keeps French and English, a French film loses its English dub,
   an anime keeps Japanese and French. Within a kept language only the best
-  main track stays (lossless/DTS-HD MA, then DTS/FLAC, E-AC3, AC3, AAC; then
-  channels), and a Quebec dub (`variantTitles`) goes when a France dub exists.
+  main track stays (most channels first, then lossless/DTS-HD MA, DTS, E-AC3,
+  AC3, AAC: ranked codec first, a FLAC 2.0 downmix beat its own DTS-HD 7.1 on
+  John Carter, 2026-12-16), and a Quebec dub (`variantTitles`) goes when a France dub exists.
   Commentary and audio description of a kept language always stay; our own
   AAC stereo tracks are never counted as duplicates. Nothing is removed when
   the work is unknown to Radarr/Sonarr or when no track carries its original
