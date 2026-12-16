@@ -28,9 +28,17 @@ first real sync adopted the nine existing formats without modifying them.
   `1080p` and `4K` profiles, `min_format_score`, `upgrade.until_score`.
   `reset_unmatched_scores` is on: a format scored by hand in the UI and absent
   from `recyclarr.yml` goes back to 0 at the next sync.
-- **Not managed:** each profile's qualities and cutoff quality, quality
-  definitions (sizes), media naming. Recyclarr leaves alone what the YAML does
-  not mention.
+- **Managed since 2026-12-16:** each profile's qualities and cutoff
+  (`qualities`, `upgrade.until_quality`). Radarr and Sonarr compare the
+  quality tier before the format score, so every source of one resolution
+  (Remux, Blu-ray, WEB, HDTV) shares one group: an English-only Blu-ray used
+  to outrank a French WEB-DL of the same resolution, and the French file was
+  then refused as "Not an upgrade" (Le Sifflet, 4K, 2026-12-16). Resolution
+  still comes first; within it, language decides. Trade-off: a French WEB-DL
+  is never replaced by a French Remux or Blu-ray, since both sit in the
+  cutoff group. A quality absent from a list is disallowed.
+- **Not managed:** quality definitions (sizes), media naming. Recyclarr leaves
+  alone what the YAML does not mention.
 
 To change the policy, edit `recyclarr.yml` (or a JSON file) in this repository.
 An edit made in the Radarr/Sonarr UI is reverted the next day. Adding TRaSH
@@ -45,8 +53,8 @@ a `.exe` fake had reached the library or the queue:
 - **The profiles' qualities.** CAM, TELESYNC, TELECINE, WORKPRINT, DVDSCR,
   REGIONAL and DVD-R are refused. Everything from SDTV to 1080p is allowed in
   the `1080p` profiles of both instances: the cutoff is unchanged, so an SD or
-  720p file is only a fallback that gets upgraded. Not managed here — set in
-  the UI.
+  720p file is only a fallback that gets upgraded. Managed in `recyclarr.yml`
+  since 2026-12-16: a quality absent from a `qualities` list is refused.
 - **The release name** (`recyclarr.yml`). TRaSH guide formats at -10000 in
   all four profiles: `FR LQ`, `LQ`, `LQ (Release Title)` (groups known for
   retagged cams and fakes) and, Radarr only, `Line/Mic Dubbed` (theatre
