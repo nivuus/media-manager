@@ -43,10 +43,15 @@ test('a Japanese anime keeps Japanese and French, whatever order the tracks are 
   assert.deepEqual(p.remove, [1]);
 });
 
-test('within a kept language the best main track stays: lossless first, then channels', () => {
+test('within a kept language the best main track stays: most channels, then lossless', () => {
   const p = plan([video(0), audio(1, 'fre', 'ac3', 6), audio(2, 'fre', 'truehd', 8), audio(3, 'fre', 'eac3', 6),
     audio(4, 'eng', 'dts', 6, { }), audio(5, 'eng', 'dts', 8)], 'English');
   assert.deepEqual(p.remove.sort(), [1, 3, 4]);
+  const sameWidth = plan([video(0), audio(1, 'eng', 'eac3', 6), audio(2, 'eng', 'truehd', 6)], 'English');
+  assert.deepEqual(sameWidth.remove, [1], 'same width: the lossless mix wins');
+  const johnCarter = plan([video(0), audio(1, 'eng', 'dts', 8, {}), named(2, 'fre', 'dts', 6, 'Français VFF (DTS-HD HR 7.1)'),
+    named(3, 'fre', 'flac', 2, 'Français VFF (HDS Master 2.0 - Source: DTS-HD HR 7.1)')], 'English');
+  assert.deepEqual(johnCarter.remove, [3], 'a lossless stereo downmix never replaces the surround mix');
   const ma = plan([video(0), audio(1, 'eng', 'truehd', 6), audio(2, 'eng', 'dts', 8, { })].map((s, i) => (
     i === 2 ? { ...s, profile: 'DTS-HD MA' } : s)), 'English');
   assert.deepEqual(ma.remove, [1], 'DTS-HD MA ranks with TrueHD; the 8-channel one wins');
