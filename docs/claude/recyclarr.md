@@ -41,7 +41,21 @@ first real sync adopted the nine existing formats without modifying them.
   alone what the YAML does not mention.
 
 To change the policy, edit `recyclarr.yml` (or a JSON file) in this repository.
-An edit made in the Radarr/Sonarr UI is reverted the next day. Adding TRaSH
+An edit made in the Radarr/Sonarr UI is reverted the next day.
+
+**A package update restarts Recyclarr when its configuration changed.** The v9
+server syncs with the configuration it loaded, and `recyclarr sync` only
+hands it a job: the 1.8.2 update laid new quality profiles, and two syncs 2
+minutes later reported success with the old ones. The documented
+once-a-minute YAML reload did not happen, and `settings.yml` (which declares
+the local custom formats) needs a restart by the documentation anyway. The
+activate hook (`hooks/recyclarr_reload.py`) hashes `recyclarr.yml`,
+`settings.yml` and `custom-formats/`, compares with
+`/opt/nivuus/media-manager/.recyclarr-config.sha256`, and restarts a
+*running* container when they differ. The new configuration then applies at
+the next sync (midnight); run `recyclarr sync` to apply it now. A file edited
+by hand on the host is not seen until the next update: restart the service
+yourself (`docker compose restart recyclarr`). Adding TRaSH
 guide formats changes what gets grabbed: make that change on purpose, in its
 own commit, after a `--preview`.
 
