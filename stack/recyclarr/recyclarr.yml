@@ -19,9 +19,16 @@
 # catches audio recorded in the theatre (Radarr only: the guide has no Sonarr
 # version). The CAM/TS/TC qualities themselves are refused by the profiles.
 #
+# The profiles' qualities are managed too, because Radarr and Sonarr rank a
+# release by quality tier BEFORE custom format score: with Bluray-2160p and
+# WEB 2160p as separate tiers, an English-only Blu-ray (-19) beat a French
+# WEB-DL (+201) at the automatic search, and the French file was then refused
+# as "not an upgrade" (Le Sifflet, 2026-12-16). Every source of one
+# resolution therefore shares one group, so language decides within a
+# resolution and resolution still comes first. A quality left out of a list
+# is disallowed (CAM, TELESYNC... and the other resolution's tiers).
+#
 # Deliberately NOT managed here, so Recyclarr leaves them as they are:
-# - the qualities and the cutoff quality of each profile (no `qualities`,
-#   no `upgrade.until_quality`);
 # - quality definitions (file sizes);
 # - media naming.
 # Adding TRaSH guide formats or profiles changes what gets grabbed: that is a
@@ -47,6 +54,29 @@ radarr:
         upgrade:
           allowed: true
           until_score: 3
+          until_quality: 1080p
+        qualities:
+          - name: 1080p
+            qualities:
+              - Remux-1080p
+              - Bluray-1080p
+              - WEBDL-1080p
+              - WEBRip-1080p
+              - HDTV-1080p
+          - name: 720p
+            qualities:
+              - Bluray-720p
+              - WEBDL-720p
+              - WEBRip-720p
+              - HDTV-720p
+          - name: SD
+            qualities:
+              - Bluray-576p
+              - Bluray-480p
+              - WEBDL-480p
+              - WEBRip-480p
+              - DVD
+              - SDTV
       - name: 4K
         min_format_score: -1000
         reset_unmatched_scores:
@@ -54,6 +84,15 @@ radarr:
         upgrade:
           allowed: true
           until_score: 3
+          until_quality: 2160p
+        qualities:
+          - name: 2160p
+            qualities:
+              - Remux-2160p
+              - Bluray-2160p
+              - WEBDL-2160p
+              - WEBRip-2160p
+              - HDTV-2160p
 
     custom_formats:
       - trash_ids: [nivuus-radarr-french, nivuus-radarr-multi-french-titre]
@@ -106,6 +145,28 @@ sonarr:
         upgrade:
           allowed: true
           until_score: 3
+          until_quality: 1080p
+        qualities:
+          - name: 1080p
+            qualities:
+              - Bluray-1080p
+              - WEBDL-1080p
+              - WEBRip-1080p
+              - HDTV-1080p
+          - name: 720p
+            qualities:
+              - Bluray-720p
+              - WEBDL-720p
+              - WEBRip-720p
+              - HDTV-720p
+          - name: SD
+            qualities:
+              - Bluray-576p
+              - Bluray-480p
+              - WEBDL-480p
+              - WEBRip-480p
+              - DVD
+              - SDTV
       - name: 4K
         min_format_score: -1000
         reset_unmatched_scores:
@@ -113,6 +174,13 @@ sonarr:
         upgrade:
           allowed: true
           until_score: 3
+          until_quality: 2160p
+        qualities:
+          - name: 2160p
+            qualities:
+              - WEBDL-2160p
+              - WEBRip-2160p
+              - HDTV-2160p
 
     custom_formats:
       - trash_ids: [nivuus-sonarr-french, nivuus-sonarr-multi-french-titre]

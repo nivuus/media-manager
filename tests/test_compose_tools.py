@@ -91,6 +91,13 @@ class Loader(yaml.SafeLoader):
     pass
 
 
+def resolution_class(quality):
+    """2160, 1080 or 720 from a quality name; everything below 720p is SD (0)."""
+    match = re.search(r"(\d{3,4})p", quality)
+    height = int(match.group(1)) if match else 0
+    return height if height >= 720 else 0
+
+
 Loader.add_constructor("!env_var", lambda loader, node: ("env", loader.construct_scalar(node)))
 config = yaml.load((STACK / "recyclarr" / "recyclarr.yml").read_text(), Loader=Loader)
 settings = yaml.safe_load((STACK / "recyclarr" / "settings.yml").read_text())
@@ -126,6 +133,21 @@ for service in ("radarr", "sonarr"):
         targets = [a["name"] for a in entry["assign_scores_to"]]
         check(f"{service} {entry['trash_ids']}: scored in both profiles",
               targets, profiles)
+    # Radarr and Sonarr rank by quality tier before format score: two tiers of
+    # one resolution let an English Blu-ray beat a French WEB-DL (Le Sifflet,
+    # 2026-12-16). Each resolution must be exactly one tier, best first, and
+    # the cutoff must be the best tier.
+    for profile in instance["quality_profiles"]:
+        tiers = profile["qualities"]
+        classes = [sorted({resolution_class(q) for q in t.get("qualities", [t["name"]])})
+                   for t in tiers]
+        label = f"{service} {profile['name']}"
+        check(f"{label}: one resolution per tier", [len(c) for c in classes], [1] * len(tiers))
+        flat = [c[0] for c in classes]
+        check(f"{label}: one tier per resolution", len(flat), len(set(flat)))
+        check(f"{label}: best resolution first", flat, sorted(flat, reverse=True))
+        check(f"{label}: cutoff is the best tier",
+              profile["upgrade"]["until_quality"], tiers[0]["name"])
 
 if failures:
     print("\n".join(failures))
